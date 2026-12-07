@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e88cc6">
+<title>Song Anh Kids Coffee</title>
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/components.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body>
+
+<section id="loginView" class="login">
+  <div class="login-media">
+    <div class="media-frame">
+      <video id="logoVideo" src="assets/logo.mp4" autoplay muted loop playsinline preload="auto" aria-label="Video logo Song Anh Kids Coffee"></video>
+      <p class="media-fallback">Song Anh Kids Coffee</p>
+    </div>
+  </div>
+  <div class="login-side">
+    <form id="loginForm" class="login-card">
+      <h1>Đăng nhập</h1>
+      <p class="muted">Dùng tài khoản được cấp để tích điểm cho các bé.</p>
+      <label>Tên đăng nhập<input name="u" autocomplete="username" autocapitalize="none" required></label>
+      <label>Mật khẩu<input name="p" type="password" autocomplete="current-password" required></label>
+      <p id="loginErr" class="err" role="alert"></p>
+      <button class="btn" type="submit">Đăng nhập</button>
+    </form>
+  </div>
+</section>
+
+<section id="appView" class="app-shell" hidden>
+  <aside class="sidebar" aria-label="Điều hướng chính">
+    <div class="sb-head">
+      <h1>Song Anh Kids Coffee</h1>
+      <p id="who" class="muted small"></p>
+      <div class="sb-branch">
+        <select id="branchSel" hidden aria-label="Chi nhánh"><option value="cn1">Chi nhánh 1</option><option value="cn2">Chi nhánh 2</option></select>
+        <span id="branchTag" class="tag" hidden></span>
+      </div>
+    </div>
+
+    <nav class="tabs">
+      <details class="nav-group" open>
+        <summary>Quản lý thẻ</summary>
+        <div class="nav-items">
+          <button data-tab="members" class="on"><img class="ico" src="assets/icons/user-group.png" alt="" aria-hidden="true">Thành viên</button>
+        </div>
+      </details>
+
+      <details class="nav-group" id="navAdminGroup" open>
+        <summary>Quản trị &amp; Dữ liệu</summary>
+        <div class="nav-items">
+          <button data-tab="staff" id="tabStaff" hidden><img class="ico" src="assets/icons/circle-user.png" alt="" aria-hidden="true">Tài khoản</button>
+          <button data-tab="tools" id="tabTools" hidden><img class="ico" src="assets/icons/file-database.png" alt="" aria-hidden="true">Dữ liệu</button>
+          <button data-tab="logs" id="tabLogs" hidden><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>Lịch sử hoạt động</button>
+        </div>
+      </details>
+    </nav>
+
+    <div class="sb-foot">
+      <button id="btnLogout" class="btn ghost btn-logout"><img class="ico" src="assets/icons/log-out.png" alt="" aria-hidden="true">Đăng xuất</button>
+    </div>
+  </aside>
+
+  <main>
+    <div id="pane-members">
+      <div class="toolbar">
+        <input id="search" type="search" placeholder="Tìm theo tên hoặc số điện thoại" aria-label="Tìm thành viên">
+        <button id="btnAdd" class="btn">Thêm thành viên</button>
+      </div>
+      <div id="grid" class="grid"></div>
+      <p id="empty" class="empty" hidden>Chưa có thành viên nào. Bấm "Thêm thành viên" để tạo thẻ đầu tiên.</p>
+    </div>
+
+    <div id="pane-staff" hidden>
+      <form id="staffForm" class="panel">
+        <h2>Tạo tài khoản</h2>
+        <div class="fields">
+          <label>Tên hiển thị<input name="sn"></label>
+          <label>Tên đăng nhập<input name="su" autocapitalize="none" required></label>
+          <label>Mật khẩu<input name="sp" type="password" autocomplete="new-password" required></label>
+          <label id="fRoleWrap">Vai trò<select name="sr"><option value="staff">Nhân viên</option><option value="manager">Quản lý</option></select></label>
+          <label id="fBranchWrap">Chi nhánh<select name="sb"><option value="cn1">Chi nhánh 1</option><option value="cn2">Chi nhánh 2</option></select></label>
+        </div>
+        <p id="sErr" class="err" role="alert"></p>
+        <button class="btn" type="submit">Tạo tài khoản</button>
+      </form>
+      <div class="panel table-wrap">
+        <table><thead><tr><th>Tài khoản</th><th>Vai trò</th><th>Chi nhánh</th><th></th></tr></thead><tbody id="staffBody"></tbody></table>
+      </div>
+    </div>
+
+    <div id="pane-tools" hidden>
+      <div class="panel">
+        <h2>Excel</h2>
+        <p class="muted">Xuất và nhập theo chi nhánh đang chọn.</p>
+        <div class="row">
+          <button id="btnExport" class="btn">Xuất Excel</button>
+          <label class="btn ghost file">Nhập Excel<input id="fileImport" type="file" accept=".xlsx,.xls,.csv" hidden></label>
+        </div>
+      </div>
+      <div class="panel" id="legacyBox">
+        <h2>Dữ liệu cũ</h2>
+        <p class="muted">Gắn Chi nhánh 1 cho các thẻ tạo trước khi có chi nhánh. Chỉ cần làm một lần.</p>
+        <button id="btnMigrate" class="btn ghost" hidden>Gắn Chi nhánh 1 cho thẻ cũ</button>
+      </div>
+    </div>
+
+    <div id="pane-logs" hidden>
+      <div class="panel">
+        <h2>Lịch sử hoạt động</h2>
+        <div class="fields log-filters">
+          <label>Tài khoản<select id="logActor"><option value="">Tất cả tài khoản</option></select></label>
+          <label>Loại thao tác<select id="logAction"><option value="">Tất cả thao tác</option></select></label>
+          <label>Chi nhánh<select id="logBranch"><option value="">Tất cả chi nhánh</option><option value="cn1">Chi nhánh 1</option><option value="cn2">Chi nhánh 2</option></select></label>
+          <label>Từ ngày<input id="logFrom" type="date"></label>
+          <label>Đến ngày<input id="logTo" type="date"></label>
+          <label>Tìm kiếm<input id="logSearch" type="search" placeholder="Tên bé, SĐT, chi tiết..."></label>
+        </div>
+        <div class="log-bar">
+          <span id="logCount" class="muted small"></span>
+          <div class="row">
+            <button id="btnResetLogs" type="button" class="btn ghost">Đặt lại bộ lọc</button>
+            <button id="btnExportLogs" type="button" class="btn">Xuất Excel lịch sử</button>
+          </div>
+        </div>
+      </div>
+      <div class="panel table-wrap">
+        <table>
+          <thead><tr><th>Thời gian</th><th>Tài khoản</th><th>Thao tác</th><th>Chi nhánh</th><th>Chi tiết</th></tr></thead>
+          <tbody id="logBody"></tbody>
+        </table>
+        <div class="log-more"><button id="btnLoadMoreLogs" type="button" class="btn ghost" hidden>Tải thêm nhật ký cũ hơn</button></div>
+      </div>
+    </div>
+  </main>
+</section>
+
+<dialog id="dlgMember">
+  <form id="memberForm" method="dialog">
+    <h2 id="mTitle">Thêm thành viên</h2>
+    <input type="hidden" name="mid">
+    <label>Tên bé<input name="kid" placeholder="Bỏ trống thì dùng số điện thoại"></label>
+    <label>Bố<input name="dad"></label>
+    <label>Mẹ<input name="mom"></label>
+    <label>Số điện thoại<input name="phone" inputmode="numeric" maxlength="10"></label>
+    <label>Ngày sinh<input name="dob" type="date"></label>
+    <p id="mErr" class="err" role="alert"></p>
+    <div class="actions"><button type="button" class="btn ghost" data-close>Hủy</button><button type="submit" class="btn">Lưu</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgConfirmMember">
+  <h2 id="cmTitle">Xác nhận thông tin</h2>
+  <p class="muted small">Kiểm tra lại thông tin trước khi lưu để tránh sai sót.</p>
+  <dl id="cmInfo" class="info-list"></dl>
+  <p id="cmErr" class="err" role="alert"></p>
+  <div class="actions">
+    <button type="button" class="btn ghost" id="btnCmBack">Quay lại sửa</button>
+    <button type="button" class="btn" id="btnCmOk">Xác nhận lưu</button>
+  </div>
+</dialog>
+
+<dialog id="dlgDelete">
+  <h2>Xóa thành viên?</h2>
+  <p>Thẻ của bé <strong id="delName"></strong> sẽ bị xóa vĩnh viễn và không khôi phục được.</p>
+  <dl id="delInfo" class="info-list"></dl>
+  <div class="actions"><button class="btn ghost" data-close>Hủy</button><button id="btnDelOk" class="btn danger">Xóa thẻ</button></div>
+</dialog>
+
+<dialog id="dlgImport" class="wide">
+  <h2>Xem trước dữ liệu nhập</h2>
+  <div class="row modes">
+    <label><input type="radio" name="imode" value="merge" id="modeMerge" checked> Gộp thêm, giữ dữ liệu cũ</label>
+    <label><input type="radio" name="imode" value="replace"> Ghi đè chi nhánh này</label>
+  </div>
+  <p id="impSummary" class="muted"></p>
+  <div id="impPreview" class="table-wrap"></div>
+  <div class="actions"><button class="btn ghost" data-close>Hủy</button><button id="btnImportOk" class="btn">Nhập dữ liệu</button></div>
+</dialog>
+
+<dialog id="dlgLogout">
+  <h2>Đăng xuất?</h2>
+  <p>Bạn có chắc muốn đăng xuất khỏi tài khoản hiện tại không?</p>
+  <div class="actions"><button type="button" class="btn ghost" data-close>Hủy</button><button id="btnLogoutOk" type="button" class="btn danger">Đăng xuất</button></div>
+</dialog>
+
+<div id="toast" class="toast" role="status"></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
