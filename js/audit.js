@@ -10,6 +10,7 @@ export const LOG_TYPES = {
   login: { label: 'Đăng nhập', tone: 'blue' },
   logout: { label: 'Đăng xuất', tone: 'muted' },
   point_add: { label: 'Tích điểm (+1)', tone: 'pink' },
+  point_sub: { label: 'Trừ điểm (-1)', tone: 'red' },
   point_free: { label: 'Đổi vé miễn phí', tone: 'ok' },
   member_add: { label: 'Thêm thành viên', tone: 'ok' },
   member_edit: { label: 'Sửa thành viên', tone: 'blue' },
@@ -125,10 +126,10 @@ function filteredLogs() {
 
 function renderDiff(l) {
   if (!l.before || !l.after) return '';
-  const labels = { kidName: 'Tên bé', dadName: 'Bố', momName: 'Mẹ', phone: 'SĐT', dob: 'Ngày sinh' };
+  const labels = { kidName: 'Tên bé', dadName: 'Bố', momName: 'Mẹ', phone: 'SĐT', dob: 'Ngày sinh', points: 'Điểm' };
   const diffs = Object.keys(labels)
-    .filter(k => (l.before[k] || '') !== (l.after[k] || ''))
-    .map(k => `<span class="diff-chip">${esc(labels[k])}: <s>${esc(l.before[k] || '—')}</s> → <strong>${esc(l.after[k] || '—')}</strong></span>`);
+    .filter(k => String(l.before[k] ?? '') !== String(l.after[k] ?? ''))
+    .map(k => `<span class="diff-chip">${esc(labels[k])}: <s>${esc(l.before[k] ?? '—')}</s> → <strong>${esc(l.after[k] ?? '—')}</strong></span>`);
   return diffs.length ? `<div class="diff-list">${diffs.join('')}</div>` : '';
 }
 

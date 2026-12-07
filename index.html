@@ -150,6 +150,14 @@
     <label>Mẹ<input name="mom"></label>
     <label>Số điện thoại<input name="phone" inputmode="numeric" maxlength="10"></label>
     <label>Ngày sinh<input name="dob" type="date"></label>
+    <div id="fPointsWrap" class="pt-field" hidden>
+      <div class="pt-head"><span>Điểm tích lũy</span><strong id="ptVal">0/10</strong></div>
+      <div class="pt-ctrl">
+        <button type="button" class="btn ghost pt-step" id="btnPtMinus" aria-label="Giảm 1 điểm">−</button>
+        <input name="points" type="range" min="0" max="10" step="1" value="0" aria-label="Điều chỉnh điểm">
+        <button type="button" class="btn ghost pt-step" id="btnPtPlus" aria-label="Tăng 1 điểm">+</button>
+      </div>
+    </div>
     <p id="mErr" class="err" role="alert"></p>
     <div class="actions"><button type="button" class="btn ghost" data-close>Hủy</button><button type="submit" class="btn">Lưu</button></div>
   </form>

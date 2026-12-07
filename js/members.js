@@ -1,7 +1,7 @@
 import { saveMember, removeMember } from './db.js';
 import { currentBranch, isOwner } from './auth.js';
 import { $, esc, age, ageMonths, isBirthday, toast } from './utils.js';
-import { tichdiem } from './points.js';
+import { tichdiem, trudiem } from './points.js';
 import { writeLog } from './audit.js';
 
 export let members = [];
@@ -43,7 +43,7 @@ export function render() {
 $('#grid').addEventListener('click', e => {
   const btn = e.target.closest('[data-act]'); if (!btn) return;
   const id = btn.closest('.card').dataset.id, m = members.find(x => x.id === id); if (!m) return;
-  if (btn.dataset.act === 'pt') tichdiem(id, m.kidName);
+  if (btn.dataset.act === 'pt') e.shiftKey ? trudiem(id, m.kidName) : tichdiem(id, m.kidName);
   if (btn.dataset.act === 'edit') openForm(id);
   if (btn.dataset.act === 'del') {
     delId = id;
@@ -53,13 +53,24 @@ $('#grid').addEventListener('click', e => {
   }
 });
 
+function syncPt(val) {
+  const n = Math.min(10, Math.max(0, parseInt(val, 10) || 0));
+  form.elements.points.value = n;
+  $('#ptVal').textContent = `${n}/10`;
+}
+form.elements.points.addEventListener('input', e => syncPt(e.target.value));
+$('#btnPtMinus').addEventListener('click', () => syncPt(Number(form.elements.points.value) - 1));
+$('#btnPtPlus').addEventListener('click', () => syncPt(Number(form.elements.points.value) + 1));
+
 export function openForm(id = null) {
   form.reset(); $('#mErr').textContent = '';
   const m = id ? members.find(x => x.id === id) : null;
   $('#mTitle').textContent = m ? 'Sửa thông tin' : 'Thêm thành viên';
+  $('#fPointsWrap').hidden = !m;
   const f = form.elements;
   f.mid.value = m ? m.id : '';
   if (m) { f.kid.value = m.kidName === m.phone ? '' : m.kidName; f.dad.value = m.dadName || ''; f.mom.value = m.momName || ''; f.phone.value = m.phone || ''; f.dob.value = m.dob || ''; }
+  syncPt(m ? m.points || 0 : 0);
   dlg.showModal();
 }
 
@@ -76,12 +87,13 @@ form.addEventListener('submit', async e => {
   if (!name) return err('Cần tên bé hoặc số điện thoại.');
   if (!mid && dob && ageMonths(dob) < 12) { dlg.close(); return toast(`Bé ${name} dưới 12 tháng: miễn phí vé, chưa cần tạo thẻ.`); }
   const old = members.find(m => m.id === mid);
-  pendingOld = old ? { kidName: old.kidName || '', dadName: old.dadName || '', momName: old.momName || '', phone: old.phone || '', dob: old.dob || '' } : null;
+  const pts = old ? Math.min(10, Math.max(0, parseInt(v('points'), 10) || 0)) : 0;
+  pendingOld = old ? { kidName: old.kidName || '', dadName: old.dadName || '', momName: old.momName || '', phone: old.phone || '', dob: old.dob || '', points: old.points || 0 } : null;
   pendingData = { id: mid || String(Date.now()), kidName: name, dadName: dad, momName: mom, phone, dob,
-    points: old ? old.points || 0 : 0, branchId: old ? old.branchId : currentBranch(), updatedAt: new Date().toISOString() };
+    points: pts, branchId: old ? old.branchId : currentBranch(), updatedAt: new Date().toISOString() };
   $('#cmTitle').textContent = mid ? 'Xác nhận cập nhật thành viên' : 'Xác nhận thêm thành viên';
   $('#cmErr').textContent = '';
-  renderInfoList($('#cmInfo'), pendingData);
+  renderInfoList($('#cmInfo'), pendingData, !!old);
   dlg.close();
   cmDlg.showModal();
 });
@@ -100,7 +112,7 @@ $('#btnCmOk').addEventListener('click', async () => {
     const saved = { ...pendingData, updatedAt: new Date().toISOString() };
     await saveMember(saved);
     if (pendingOld) {
-      const after = { kidName: saved.kidName || '', dadName: saved.dadName || '', momName: saved.momName || '', phone: saved.phone || '', dob: saved.dob || '' };
+      const after = { kidName: saved.kidName || '', dadName: saved.dadName || '', momName: saved.momName || '', phone: saved.phone || '', dob: saved.dob || '', points: saved.points || 0 };
       writeLog({ action: 'member_edit', targetName: saved.kidName, targetPhone: saved.phone, branchId: saved.branchId, detail: 'Cập nhật thông tin thẻ thành viên', before: pendingOld, after });
     } else {
       writeLog({ action: 'member_add', targetName: saved.kidName, targetPhone: saved.phone, branchId: saved.branchId, detail: `Thêm thẻ mới (${saved.points || 0}/10 điểm)` });

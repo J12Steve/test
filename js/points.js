@@ -27,3 +27,20 @@ export async function tichdiem(id, name) {
     }
   } catch (e) { toast('Không cập nhật được điểm. Kiểm tra mạng hoặc quyền.', 'err'); }
 }
+
+// Shift + chuột trái: trừ 1 điểm khi bấm nhầm (tối thiểu 0).
+export async function trudiem(id, name) {
+  try {
+    const out = await runTransaction(db, async t => {
+      const ref = doc(db, 'members', id);
+      const d = (await t.get(ref)).data();
+      const p = d.points || 0;
+      if (p <= 0) return { kind: 'zero', p: 0, phone: d.phone || '', branchId: d.branchId || '' };
+      t.update(ref, { points: p - 1, updatedAt: new Date().toISOString() });
+      return { kind: 'sub', p, phone: d.phone || '', branchId: d.branchId || '' };
+    });
+    if (out.kind === 'zero') return toast(`Bé ${name} đang có 0 điểm.`);
+    toast(`Đã trừ 1 điểm của bé ${name} (${out.p} → ${out.p - 1}).`);
+    writeLog({ action: 'point_sub', targetName: name, targetPhone: out.phone, branchId: out.branchId, detail: `Trừ điểm (sửa nhầm): ${out.p}/10 → ${out.p - 1}/10` });
+  } catch (e) { toast('Không cập nhật được điểm. Kiểm tra mạng hoặc quyền.', 'err'); }
+}
