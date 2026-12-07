@@ -1,0 +1,37 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function me() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function signedIn() { return request.auth != null && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && me().active == true; }
+    function isOwner() { return signedIn() && me().role == 'owner'; }
+    function isManager() { return signedIn() && me().role == 'manager'; }
+
+    match /users/{uid} {
+      allow read: if request.auth != null && (request.auth.uid == uid || isOwner()
+                    || (isManager() && resource.data.branchId == me().branchId));
+      allow create: if isOwner()
+                    || (isManager() && request.resource.data.role == 'staff'
+                        && request.resource.data.branchId == me().branchId);
+      allow update: if isOwner()
+                    || (isManager() && resource.data.role == 'staff'
+                        && resource.data.branchId == me().branchId
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['active']));
+      allow delete: if false;
+    }
+
+    match /members/{id} {
+      allow read: if isOwner() || (signedIn() && resource.data.branchId == me().branchId);
+      allow create: if isOwner() || (signedIn() && request.resource.data.branchId == me().branchId);
+      allow update: if isOwner() || (signedIn() && resource.data.branchId == me().branchId
+                                     && request.resource.data.branchId == resource.data.branchId);
+      allow delete: if isOwner();
+    }
+
+    match /logs/{id} {
+      allow read: if isOwner();
+      allow create: if signedIn()
+                    && request.resource.data.actorUid == request.auth.uid;
+      allow update, delete: if false;
+    }
+  }
+}
