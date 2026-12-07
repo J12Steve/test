@@ -2,11 +2,14 @@ import { watchAuth, login, logout, session, isOwner, canManage, currentBranch } 
 import { watchMembers } from './db.js';
 import { setMembers, setQuery, openForm } from './members.js';
 import { initExcel } from './excel.js';
-import { startStaff, stopStaff } from './staff-admin.js';
+import { startStaff, stopStaff, fillProfile } from './staff-admin.js';
 import { writeLog, startLogs, stopLogs, initLogsUI } from './audit.js';
 import { $, toast, ROLES, BRANCHES } from './utils.js';
 
 let unsub = null, pendingLoginLog = false;
+if (!Object.hasOwn(HTMLElement.prototype, 'popover')) {
+  import('https://unpkg.com/@oddbird/popover-polyfill@latest/dist/popover.min.js').catch(() => {});
+}
 initExcel();
 initLogsUI();
 const logoVideo = $('#logoVideo');
@@ -17,9 +20,14 @@ function subscribe() {
   setMembers([]);
   unsub = watchMembers(currentBranch(), setMembers, () => toast('Không đọc được dữ liệu. Kiểm tra mạng hoặc quyền.', 'err'));
 }
+function setMenu(open) {
+  $('#appView').classList.toggle('menu-open', open);
+  $('#btnMenu').setAttribute('aria-expanded', String(open));
+}
 function showTab(t) {
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
   ['members', 'staff', 'tools', 'logs'].forEach(n => { $('#pane-' + n).hidden = n !== t; });
+  setMenu(false);
 }
 
 watchAuth((s, msg) => {
@@ -31,8 +39,9 @@ watchAuth((s, msg) => {
   $('#who').textContent = `${s.displayName || s.username} (${ROLES[s.role]})`;
   $('#branchSel').hidden = !isOwner(); $('#branchTag').hidden = isOwner();
   $('#branchSel').value = s.view; $('#branchTag').textContent = BRANCHES[s.branchId] || '';
-  $('#tabStaff').hidden = $('#tabTools').hidden = $('#navAdminGroup').hidden = !canManage();
+  $('#tabTools').hidden = !canManage();
   $('#tabLogs').hidden = $('#btnMigrate').hidden = !isOwner();
+  fillProfile();
   showTab('members'); subscribe();
   if (canManage()) startStaff();
   if (isOwner()) startLogs();
@@ -53,7 +62,11 @@ $('#loginForm').addEventListener('submit', async e => {
   }
   btn.disabled = false;
 });
-$('#btnLogout').onclick = () => $('#dlgLogout').showModal();
+$('#btnMenu').onclick = () => setMenu(true);
+$('#btnMenuClose').onclick = () => setMenu(false);
+$('#sbBackdrop').onclick = () => setMenu(false);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#appView').classList.contains('menu-open')) setMenu(false); });
+$('#btnLogout').onclick = () => { setMenu(false); $('#dlgLogout').showModal(); };
 $('#btnLogoutOk').onclick = async () => {
   $('#dlgLogout').close();
   await writeLog({ action: 'logout', branchId: session.branchId, detail: 'Đăng xuất khỏi hệ thống' });

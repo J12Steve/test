@@ -39,3 +39,4 @@ export function watchUsers(role, branchId, ok, err) {
   return onSnapshot(q, s => ok(s.docs.map(d => ({ uid: d.id, ...d.data() }))), err);
 }
 export const updateUser = (uid, patch) => updateDoc(doc(db, U, uid), patch);
+export const removeUser = uid => deleteDoc(doc(db, U, uid));

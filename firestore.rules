@@ -13,10 +13,12 @@ service cloud.firestore {
                     || (isManager() && request.resource.data.role == 'staff'
                         && request.resource.data.branchId == me().branchId);
       allow update: if isOwner()
+                    || (signedIn() && request.auth.uid == uid
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'phone', 'dob', 'note', 'updatedAt']))
                     || (isManager() && resource.data.role == 'staff'
                         && resource.data.branchId == me().branchId
                         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['active']));
-      allow delete: if false;
+      allow delete: if isOwner() && resource.data.role != 'owner';
     }
 
     match /members/{id} {

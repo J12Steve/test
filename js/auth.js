@@ -1,5 +1,5 @@
 import { firebaseConfig, auth, db } from './firebase-config.js';
-import { signInWithEmailAndPassword, signOut, onAuthStateChanged, createUserWithEmailAndPassword, getAuth }
+import { signInWithEmailAndPassword, signOut, onAuthStateChanged, createUserWithEmailAndPassword, getAuth, EmailAuthProvider, reauthenticateWithCredential, updatePassword }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -32,6 +32,15 @@ export function watchAuth(cb) {
       cb(null, 'Không đọc được quyền tài khoản: ' + (e.code || e.message));
     }
   });
+}
+
+// Đổi mật khẩu sau khi xác thực lại bằng mật khẩu hiện tại
+export async function changePassword(currentPassword, newPassword) {
+  const user = auth.currentUser;
+  if (!user || !user.email) throw new Error('Chưa đăng nhập.');
+  const cred = EmailAuthProvider.credential(user.email, currentPassword);
+  await reauthenticateWithCredential(user, cred);
+  await updatePassword(user, newPassword);
 }
 
 // Tạo tài khoản bằng app phụ để không bị đăng xuất khỏi tài khoản đang dùng

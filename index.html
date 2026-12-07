@@ -34,9 +34,22 @@
 </section>
 
 <section id="appView" class="app-shell" hidden>
-  <aside class="sidebar" aria-label="Điều hướng chính">
+  <header class="m-bar">
+    <button type="button" id="btnMenu" class="m-menu-btn" aria-label="Mở menu" aria-expanded="false" aria-controls="sidebar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+    </button>
+    <span class="m-title">Song Anh Kids Coffee</span>
+  </header>
+  <div id="sbBackdrop" class="sb-backdrop" aria-hidden="true"></div>
+
+  <aside id="sidebar" class="sidebar" aria-label="Điều hướng chính">
     <div class="sb-head">
-      <h1>Song Anh Kids Coffee</h1>
+      <div class="sb-top">
+        <h1>Song Anh Kids Coffee</h1>
+        <button type="button" id="btnMenuClose" class="m-close-btn" aria-label="Đóng menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+        </button>
+      </div>
       <p id="who" class="muted small"></p>
       <div class="sb-branch">
         <select id="branchSel" hidden aria-label="Chi nhánh"><option value="cn1">Chi nhánh 1</option><option value="cn2">Chi nhánh 2</option></select>
@@ -53,9 +66,9 @@
       </details>
 
       <details class="nav-group" id="navAdminGroup" open>
-        <summary>Quản trị &amp; Dữ liệu</summary>
+        <summary>Tài khoản &amp; Quản trị</summary>
         <div class="nav-items">
-          <button data-tab="staff" id="tabStaff" hidden><img class="ico" src="assets/icons/circle-user.png" alt="" aria-hidden="true">Tài khoản</button>
+          <button data-tab="staff" id="tabStaff"><img class="ico" src="assets/icons/circle-user.png" alt="" aria-hidden="true">Tài khoản</button>
           <button data-tab="tools" id="tabTools" hidden><img class="ico" src="assets/icons/file-database.png" alt="" aria-hidden="true">Dữ liệu</button>
           <button data-tab="logs" id="tabLogs" hidden><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>Lịch sử hoạt động</button>
         </div>
@@ -78,20 +91,31 @@
     </div>
 
     <div id="pane-staff" hidden>
-      <form id="staffForm" class="panel">
-        <h2>Tạo tài khoản</h2>
-        <div class="fields">
-          <label>Tên hiển thị<input name="sn"></label>
-          <label>Tên đăng nhập<input name="su" autocapitalize="none" required></label>
-          <label>Mật khẩu<input name="sp" type="password" autocomplete="new-password" required></label>
-          <label id="fRoleWrap">Vai trò<select name="sr"><option value="staff">Nhân viên</option><option value="manager">Quản lý</option></select></label>
-          <label id="fBranchWrap">Chi nhánh<select name="sb"><option value="cn1">Chi nhánh 1</option><option value="cn2">Chi nhánh 2</option></select></label>
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Tài khoản của tôi</h2>
+            <p id="profMeta" class="muted small"></p>
+          </div>
+          <div class="row">
+            <button type="button" id="btnOpenProfile" class="btn ghost">Sửa thông tin</button>
+            <button type="button" id="btnOpenPw" class="btn ghost">Đổi mật khẩu</button>
+          </div>
         </div>
-        <p id="sErr" class="err" role="alert"></p>
-        <button class="btn" type="submit">Tạo tài khoản</button>
-      </form>
-      <div class="panel table-wrap">
-        <table><thead><tr><th>Tài khoản</th><th>Vai trò</th><th>Chi nhánh</th><th></th></tr></thead><tbody id="staffBody"></tbody></table>
+        <dl id="profSummary" class="info-list"></dl>
+      </div>
+
+      <div id="staffListPanel" class="panel" hidden>
+        <div class="panel-head">
+          <div>
+            <h2>Danh sách tài khoản</h2>
+            <p class="muted small">Quản lý nhân viên, quản lý và phân quyền chi nhánh.</p>
+          </div>
+          <button type="button" id="btnOpenCreateUser" class="btn">Tạo tài khoản</button>
+        </div>
+        <div class="table-wrap">
+          <table><thead><tr><th>Tài khoản</th><th>Vai trò</th><th>Chi nhánh</th><th></th></tr></thead><tbody id="staffBody"></tbody></table>
+        </div>
       </div>
     </div>
 
@@ -190,6 +214,64 @@
   <p id="impSummary" class="muted"></p>
   <div id="impPreview" class="table-wrap"></div>
   <div class="actions"><button class="btn ghost" data-close>Hủy</button><button id="btnImportOk" class="btn">Nhập dữ liệu</button></div>
+</dialog>
+
+<dialog id="dlgProfile">
+  <form id="profileForm" method="dialog">
+    <h2>Sửa thông tin tài khoản</h2>
+    <label>Tên hiển thị<input name="displayName" placeholder="Tên hiển thị"></label>
+    <label>Số điện thoại<input name="phone" inputmode="numeric" maxlength="10" placeholder="Không bắt buộc"></label>
+    <label>Ngày sinh<input name="dob" type="date"></label>
+    <label>Ghi chú<input name="note" placeholder="Ví dụ: Ca sáng, địa chỉ..."></label>
+    <p id="pErr" class="err" role="alert"></p>
+    <div class="actions"><button type="button" class="btn ghost" data-close>Hủy</button><button type="submit" class="btn">Lưu thông tin</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgPassword">
+  <form id="pwForm" method="dialog">
+    <h2>Đổi mật khẩu</h2>
+    <label>Mật khẩu hiện tại<input name="curPw" type="password" autocomplete="current-password" required></label>
+    <label>Mật khẩu mới<input name="newPw" type="password" autocomplete="new-password" minlength="6" required></label>
+    <label>Nhập lại mật khẩu mới<input name="confirmPw" type="password" autocomplete="new-password" minlength="6" required></label>
+    <p id="pwErr" class="err" role="alert"></p>
+    <div class="actions"><button type="button" class="btn ghost" data-close>Hủy</button><button type="submit" class="btn">Đổi mật khẩu</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgCreateUser">
+  <form id="staffForm" method="dialog">
+    <h2>Tạo tài khoản mới</h2>
+    <p class="muted small">Thông tin cá nhân không bắt buộc lúc tạo — có thể cập nhật sau.</p>
+    <label>Tên hiển thị<input name="sn" placeholder="Không bắt buộc"></label>
+    <label>Tên đăng nhập<input name="su" autocapitalize="none" required></label>
+    <label>Mật khẩu<input name="sp" type="password" autocomplete="new-password" required></label>
+    <label id="fRoleWrap">Vai trò<select name="sr"><option value="staff">Nhân viên</option><option value="manager">Quản lý</option></select></label>
+    <label id="fBranchWrap">Chi nhánh<select name="sb"><option value="cn1">Chi nhánh 1</option><option value="cn2">Chi nhánh 2</option></select></label>
+    <p id="sErr" class="err" role="alert"></p>
+    <div class="actions"><button type="button" class="btn ghost" data-close>Hủy</button><button type="submit" class="btn">Tạo tài khoản</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgEditUser">
+  <form id="editUserForm" method="dialog">
+    <h2>Cập nhật thông tin tài khoản</h2>
+    <input type="hidden" name="uid">
+    <p id="euMeta" class="muted small"></p>
+    <label>Tên hiển thị<input name="displayName"></label>
+    <label>Số điện thoại<input name="phone" inputmode="numeric" maxlength="10"></label>
+    <label>Ngày sinh<input name="dob" type="date"></label>
+    <label>Ghi chú<input name="note"></label>
+    <p id="euErr" class="err" role="alert"></p>
+    <div class="actions"><button type="button" class="btn ghost" data-close>Hủy</button><button type="submit" class="btn">Lưu</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgDeleteUser">
+  <h2>Xóa tài khoản?</h2>
+  <p>Tài khoản <strong id="delUserName"></strong> sẽ bị thu hồi quyền truy cập và xóa khỏi danh sách.</p>
+  <dl id="delUserInfo" class="info-list"></dl>
+  <div class="actions"><button type="button" class="btn ghost" data-close>Hủy</button><button id="btnDelUserOk" type="button" class="btn danger">Xóa tài khoản</button></div>
 </dialog>
 
 <dialog id="dlgLogout">

@@ -20,7 +20,10 @@ export const LOG_TYPES = {
   migrate: { label: 'Gắn chi nhánh cũ', tone: 'muted' },
   staff_create: { label: 'Tạo tài khoản', tone: 'ok' },
   staff_status: { label: 'Khóa / Mở tài khoản', tone: 'red' },
-  staff_branch: { label: 'Đổi chi nhánh NV', tone: 'blue' }
+  staff_branch: { label: 'Đổi chi nhánh NV', tone: 'blue' },
+  staff_delete: { label: 'Xóa tài khoản', tone: 'red' },
+  profile_update: { label: 'Cập nhật hồ sơ', tone: 'blue' },
+  password_change: { label: 'Đổi mật khẩu', tone: 'pink' }
 };
 
 let unsubLogs = null, unsubUsers = null;
