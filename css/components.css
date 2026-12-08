@@ -56,6 +56,7 @@ main > div:not([hidden]) { animation: paneIn .22s cubic-bezier(.22, 1, .36, 1); 
 .btn.danger:hover { background: color-mix(in oklab, var(--red) 88%, #000); }
 .btn.ghost.btn-logout:hover { background: var(--red); border-color: var(--red); color: #fff; box-shadow: 0 3px 10px rgba(200, 67, 63, .24); }
 .btn.ghost.btn-logout:hover .ico { filter: brightness(0) invert(1); transform: translateX(2px); }
+.btn.ghost.btn-info:hover { background: var(--green-soft); color:#2a9a00; }
 .link { background: none; border: 0; padding: 6px 10px; min-block-size: 34px; color: var(--muted); cursor: pointer; border-radius: 8px; transition: background-color .15s ease, color .15s ease; }
 .link:hover { background: var(--blue-soft); color: var(--ink); } .link.danger:hover { background: #fdecec; color: var(--red); }
 label { display: grid; gap: 4px; font-size: .85rem; color: var(--muted); min-width: 0; }
@@ -153,11 +154,6 @@ dialog form { display: grid; gap: 12px; } dialog > * + * { margin-top: 12px; }
 
 .log-show-m { display: none; }
 .btn-info { min-block-size: 36px; padding: 6px 10px; font-size: .84rem; white-space: nowrap; }
-.ld-history { display: grid; gap: 8px; }
-.ld-history h3 { font-size: .92rem; color: var(--muted); }
-.ld-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 220px; overflow-y: auto; }
-.ld-list li { display: grid; gap: 3px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); font-size: .84rem; }
-.ld-list .ld-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
 
 @media (max-width: 860px) {
   .log-hide-m { display: none; }

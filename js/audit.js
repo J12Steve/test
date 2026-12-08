@@ -202,16 +202,6 @@ function openLogDetail(id) {
   ];
   $('#ldInfo').innerHTML = rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
   $('#ldDiff').innerHTML = renderDiff(l);
-
-  const sameActor = allLogs.filter(x => x.actorUid === l.actorUid).slice(0, 15);
-  $('#ldActorList').innerHTML = sameActor.map(x => {
-    const m = LOG_TYPES[x.action] || { label: x.action, tone: 'muted' };
-    const sub = [x.targetName, x.targetPhone, x.detail].filter(Boolean).join(' · ');
-    return `<li>
-      <div class="ld-row"><span class="badge ${esc(m.tone)}">${esc(m.label)}</span><span class="muted small nowrap">${esc(fmtTime(x.createdAt))}</span></div>
-      ${sub ? `<div class="small">${esc(sub)}</div>` : ''}${renderDiff(x)}
-    </li>`;
-  }).join('');
   $('#btnLdFilter').hidden = !detailActorUid;
   $('#dlgLogDetail').showModal();
 }
