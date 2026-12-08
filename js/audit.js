@@ -27,7 +27,7 @@ export const LOG_TYPES = {
 };
 
 let unsubLogs = null, unsubUsers = null;
-let allLogs = [], knownUsers = [], logLimit = 200;
+let allLogs = [], knownUsers = [], logLimit = 200, detailActorUid = '';
 
 /** Ghi một dòng nhật ký hoạt động bất biến lên Firestore. */
 export async function writeLog({ action, targetName = '', targetPhone = '', branchId = '', detail = '', before = null, after = null }) {
@@ -149,11 +149,12 @@ function renderLogs() {
     return `<tr>
       <td class="nowrap">${esc(fmtTime(l.createdAt))}</td>
       <td><strong>${esc(l.actorName || l.actorUsername || '—')}</strong><br><span class="muted small">@${esc(l.actorUsername || '—')} · ${esc(ROLES[l.actorRole] || l.actorRole || '—')}</span></td>
-      <td><span class="badge ${esc(meta.tone)}">${esc(meta.label)}</span></td>
-      <td>${esc(BRANCHES[l.branchId] || '—')}</td>
-      <td>${targetLine ? `<div><strong>${targetLine}</strong></div>` : ''}${l.detail ? `<div class="muted small">${esc(l.detail)}</div>` : ''}${renderDiff(l)}</td>
+      <td class="log-hide-m"><span class="badge ${esc(meta.tone)}">${esc(meta.label)}</span></td>
+      <td class="log-hide-m">${esc(BRANCHES[l.branchId] || '—')}</td>
+      <td class="log-hide-m">${targetLine ? `<div><strong>${targetLine}</strong></div>` : ''}${l.detail ? `<div class="muted small">${esc(l.detail)}</div>` : ''}${renderDiff(l)}</td>
+      <td class="log-show-m"><button type="button" class="btn ghost btn-info" data-log-id="${esc(l.id)}">ⓘ Chi tiết</button></td>
     </tr>`;
-  }).join('') : '<tr><td colspan="5" class="muted">Không có nhật ký nào khớp bộ lọc.</td></tr>';
+  }).join('') : '<tr><td colspan="6" class="muted">Không có nhật ký nào khớp bộ lọc.</td></tr>';
 }
 
 function subscribeLogs() {
@@ -184,7 +185,54 @@ export function stopLogs() {
   knownUsers = [];
 }
 
+function openLogDetail(id) {
+  const l = allLogs.find(x => x.id === id);
+  if (!l) return;
+  detailActorUid = l.actorUid || '';
+  const meta = LOG_TYPES[l.action] || { label: l.action, tone: 'muted' };
+  const rows = [
+    ['Thời gian', fmtTime(l.createdAt)],
+    ['Tài khoản', `${l.actorName || l.actorUsername || '—'} (@${l.actorUsername || '—'})`],
+    ['Vai trò', ROLES[l.actorRole] || l.actorRole || '—'],
+    ['Thao tác', meta.label],
+    ['Chi nhánh', BRANCHES[l.branchId] || '—'],
+    ['Đối tượng', [l.targetName, l.targetPhone].filter(Boolean).join(' · ') || '—'],
+    ['Chi tiết', l.detail || '—']
+  ];
+  $('#ldInfo').innerHTML = rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
+  $('#ldDiff').innerHTML = renderDiff(l);
+
+  const sameActor = allLogs.filter(x => x.actorUid === l.actorUid).slice(0, 15);
+  $('#ldActorList').innerHTML = sameActor.map(x => {
+    const m = LOG_TYPES[x.action] || { label: x.action, tone: 'muted' };
+    const sub = [x.targetName, x.targetPhone, x.detail].filter(Boolean).join(' · ');
+    return `<li>
+      <div class="ld-row"><span class="badge ${esc(m.tone)}">${esc(m.label)}</span><span class="muted small nowrap">${esc(fmtTime(x.createdAt))}</span></div>
+      ${sub ? `<div class="small">${esc(sub)}</div>` : ''}${renderDiff(x)}
+    </li>`;
+  }).join('');
+  $('#btnLdFilter').hidden = !detailActorUid;
+  $('#dlgLogDetail').showModal();
+}
+
 export function initLogsUI() {
+  const bodyEl = $('#logBody');
+  if (bodyEl) {
+    bodyEl.addEventListener('click', e => {
+      const btn = e.target.closest('[data-log-id]');
+      if (btn) openLogDetail(btn.dataset.logId);
+    });
+  }
+  const ldFilterBtn = $('#btnLdFilter');
+  if (ldFilterBtn) {
+    ldFilterBtn.addEventListener('click', () => {
+      if (detailActorUid && $('#logActor')) {
+        $('#logActor').value = detailActorUid;
+        renderLogs();
+      }
+      $('#dlgLogDetail').close();
+    });
+  }
   ['#logActor', '#logAction', '#logBranch', '#logFrom', '#logTo'].forEach(sel => {
     const el = $(sel);
     if (el) el.addEventListener('change', renderLogs);

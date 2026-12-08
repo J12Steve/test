@@ -156,7 +156,7 @@
       </div>
       <div class="panel table-wrap">
         <table>
-          <thead><tr><th>Thời gian</th><th>Tài khoản</th><th>Thao tác</th><th>Chi nhánh</th><th>Chi tiết</th></tr></thead>
+          <thead><tr><th>Thời gian</th><th>Tài khoản</th><th class="log-hide-m">Thao tác</th><th class="log-hide-m">Chi nhánh</th><th class="log-hide-m">Chi tiết</th><th class="log-show-m">Chi tiết</th></tr></thead>
           <tbody id="logBody"></tbody>
         </table>
         <div class="log-more"><button id="btnLoadMoreLogs" type="button" class="btn ghost" hidden>Tải thêm nhật ký cũ hơn</button></div>
@@ -272,6 +272,20 @@
   <p>Tài khoản <strong id="delUserName"></strong> sẽ bị thu hồi quyền truy cập và xóa khỏi danh sách.</p>
   <dl id="delUserInfo" class="info-list"></dl>
   <div class="actions"><button type="button" class="btn ghost" data-close>Hủy</button><button id="btnDelUserOk" type="button" class="btn danger">Xóa tài khoản</button></div>
+</dialog>
+
+<dialog id="dlgLogDetail" class="wide">
+  <h2>Chi tiết hoạt động</h2>
+  <dl id="ldInfo" class="info-list"></dl>
+  <div id="ldDiff"></div>
+  <div class="ld-history">
+    <h3>Hoạt động khác của tài khoản này</h3>
+    <ul id="ldActorList" class="ld-list"></ul>
+  </div>
+  <div class="actions">
+    <button type="button" class="btn ghost" id="btnLdFilter">Lọc tài khoản này</button>
+    <button type="button" class="btn" data-close>Đóng</button>
+  </div>
 </dialog>
 
 <dialog id="dlgLogout">
