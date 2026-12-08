@@ -146,8 +146,9 @@ function renderLogs() {
   body.innerHTML = rows.length ? rows.map(l => {
     const meta = LOG_TYPES[l.action] || { label: l.action, tone: 'muted' };
     const targetLine = [l.targetName, l.targetPhone].filter(Boolean).map(esc).join(' · ');
+    const [dStr, hStr = ''] = fmtTime(l.createdAt).split(' ');
     return `<tr>
-      <td class="nowrap">${esc(fmtTime(l.createdAt))}</td>
+      <td class="nowrap log-time"><span class="t-d">${esc(dStr)}</span> <span class="t-h">${esc(hStr)}</span></td>
       <td><strong>${esc(l.actorName || l.actorUsername || '—')}</strong><br><span class="muted small">@${esc(l.actorUsername || '—')} · ${esc(ROLES[l.actorRole] || l.actorRole || '—')}</span></td>
       <td class="log-hide-m"><span class="badge ${esc(meta.tone)}">${esc(meta.label)}</span></td>
       <td class="log-hide-m">${esc(BRANCHES[l.branchId] || '—')}</td>
