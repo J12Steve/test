@@ -3,6 +3,7 @@ import { batchImport, migrateLegacy } from './db.js';
 import { currentBranch } from './auth.js';
 import { $, esc, toast } from './utils.js';
 import { writeLog } from './audit.js';
+import { shopSettings } from './settings.js';
 
 let rows = [], mode = 'merge';
 const dlg = $('#dlgImport');
@@ -43,7 +44,7 @@ function parse(buf) {
     if (phone && !/^0\d{9}$/.test(phone)) err.push('SĐT không hợp lệ');
     if (dob && new Date(dob) > new Date()) err.push('Ngày sinh ở tương lai');
     return { id: String(Date.now() + n), kidName: kid, dadName: String(get(r, c.dad) || '').trim(), momName: String(get(r, c.mom) || '').trim(),
-      phone, dob, points: Math.min(10, Math.max(0, parseInt(get(r, c.pt)) || 0)), updatedAt: new Date().toISOString(), err };
+      phone, dob, points: Math.min(shopSettings.maxPoints || 10, Math.max(0, parseInt(get(r, c.pt)) || 0)), updatedAt: new Date().toISOString(), err };
   }).filter(r => r.kidName || r.phone);
 }
 

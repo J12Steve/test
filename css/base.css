@@ -11,6 +11,17 @@
   --red: #c8433f;
   --r: 14px;
 }
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --pink-soft: #311d2d;
+  --blue-soft: #1a2d40;
+  --ink: #f0f1f7;
+  --muted: #a1a6ba;
+  --line: #2d303f;
+  --bg: #15161d;
+  --card: #1e202a;
+  --red: #e05a56;
+}
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body {

@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#e88cc6">
 <title>Song Anh Kids Coffee</title>
+<link id="appFavicon" rel="icon" href="assets/icons/logo-removed.png">
+<link id="appTouchIcon" rel="apple-touch-icon" href="assets/icons/logo-removed.png">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&display=swap" rel="stylesheet">
@@ -71,11 +73,19 @@
           <button data-tab="staff" id="tabStaff"><img class="ico" src="assets/icons/circle-user.png" alt="" aria-hidden="true">Tài khoản</button>
           <button data-tab="tools" id="tabTools" hidden><img class="ico" src="assets/icons/file-database.png" alt="" aria-hidden="true">Dữ liệu</button>
           <button data-tab="logs" id="tabLogs" hidden><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>Lịch sử hoạt động</button>
+          <button data-tab="settings" id="tabSettings"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Cài đặt</button>
         </div>
       </details>
     </nav>
 
     <div class="sb-foot">
+      <div id="netStatus" class="net-box" data-level="4" role="status" aria-live="polite">
+        <span class="sig-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <div class="net-info">
+          <span id="netLabel" class="net-title">Đang kiểm tra...</span>
+          <span class="net-metrics muted small"><span id="netPing">— ms</span> · <span id="netSpeed">— Mbps</span></span>
+        </div>
+      </div>
       <button id="btnLogout" class="btn ghost btn-logout"><img class="ico" src="assets/icons/log-out.png" alt="" aria-hidden="true">Đăng xuất</button>
     </div>
   </aside>
@@ -161,6 +171,91 @@
         </table>
         <div class="log-more"><button id="btnLoadMoreLogs" type="button" class="btn ghost" hidden>Tải thêm nhật ký cũ hơn</button></div>
       </div>
+    </div>
+
+    <div id="pane-settings" hidden>
+      <form id="shopSettingsForm" class="panel" hidden>
+        <div>
+          <h2>Cài đặt chung của quán</h2>
+          <p class="muted small">Chỉ Chủ có thể chỉnh sửa. Áp dụng ngay cho toàn bộ nhân viên và chi nhánh.</p>
+        </div>
+        <div class="fields">
+          <label>Số điểm đổi 1 vé miễn phí<input name="maxPoints" type="number" min="5" max="20" step="1" required></label>
+          <label>Ngưỡng tuổi miễn phí vé (tháng)<input name="freeAgeMonths" type="number" min="0" max="36" step="1" required></label>
+        </div>
+        <div class="fields">
+          <div class="upload-box">
+            <span class="muted small">Ảnh dấu tích điểm (Logo)</span>
+            <label id="dropStampLogo" class="drop-zone">
+              <img id="prevStampLogo" class="upload-prev" src="assets/icons/logo-removed.png" alt="Xem trước logo tích điểm">
+              <span class="drop-hint muted small">Kéo thả ảnh vào đây hoặc bấm để chọn</span>
+              <input id="inpStampLogo" type="file" accept="image/*" hidden>
+            </label>
+            <div class="upload-row">
+              <label for="inpStampLogo" class="btn ghost">Thay ảnh khác</label>
+              <button type="button" id="btnResetStamp" class="link danger">Xóa ảnh</button>
+            </div>
+          </div>
+          <div class="upload-box">
+            <span class="muted small">Icon trang web (Shortcut / Favicon)</span>
+            <label id="dropFavicon" class="drop-zone">
+              <img id="prevFavicon" class="upload-prev" src="assets/icons/logo-removed.png" alt="Xem trước icon trang">
+              <span class="drop-hint muted small">Kéo thả ảnh vào đây hoặc bấm để chọn</span>
+              <input id="inpFavicon" type="file" accept="image/*" hidden>
+            </label>
+            <div class="upload-row">
+              <label for="inpFavicon" class="btn ghost">Thay ảnh khác</label>
+              <button type="button" id="btnResetFavicon" class="link danger">Xóa ảnh</button>
+            </div>
+          </div>
+        </div>
+        <p id="ssErr" class="err" role="alert"></p>
+        <div id="shopActions" class="actions" hidden>
+          <button type="button" id="btnCancelShop" class="btn ghost">Hủy thao tác</button>
+          <button class="btn" type="submit">Lưu cài đặt quán</button>
+        </div>
+      </form>
+
+      <form id="deviceForm" class="panel">
+        <div>
+          <h2>Hiển thị &amp; thao tác</h2>
+          <p class="muted small">Lưu riêng trên thiết bị này, áp dụng ngay khi thay đổi.</p>
+        </div>
+        <div class="fields">
+          <div class="pt-field">
+            <div class="pt-head"><span>Cỡ chữ</span><strong id="fontScaleVal">100%</strong></div>
+            <div class="pt-ctrl"><input name="fontScale" type="range" min="85" max="125" step="5" value="100" aria-label="Điều chỉnh cỡ chữ"></div>
+          </div>
+          <label>Giao diện<select name="theme"><option value="light">Sáng</option><option value="dark">Tối</option><option value="auto">Theo hệ thống</option></select></label>
+        </div>
+        <div class="layout-field">
+          <span class="muted small">Bố cục giao diện</span>
+          <div class="layout-grid">
+            <label class="layout-opt">
+              <div class="lp lp-grid" aria-hidden="true">
+                <span class="lp-side"></span>
+                <span class="lp-main"><i></i><i></i><i></i><i></i></span>
+              </div>
+              <div class="lp-label"><input type="radio" name="layout" value="grid" checked><span>Mặc định (Thẻ lưới)</span></div>
+            </label>
+            <label class="layout-opt">
+              <div class="lp lp-list" aria-hidden="true">
+                <span class="lp-side"></span>
+                <span class="lp-main"><i></i><i></i><i></i></span>
+              </div>
+              <div class="lp-label"><input type="radio" name="layout" value="list"><span>Danh sách gọn</span></div>
+            </label>
+            <label class="layout-opt">
+              <div class="lp lp-pos" aria-hidden="true">
+                <span class="lp-top"></span>
+                <span class="lp-main"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+              </div>
+              <div class="lp-label"><input type="radio" name="layout" value="pos"><span>Quầy POS / Cảm ứng</span></div>
+            </label>
+          </div>
+        </div>
+        <label class="switch-row"><input name="sound" type="checkbox"><span>Phát âm thanh nhẹ khi tích điểm thành công</span></label>
+      </form>
     </div>
   </main>
 </section>

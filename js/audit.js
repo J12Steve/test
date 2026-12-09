@@ -23,7 +23,8 @@ export const LOG_TYPES = {
   staff_branch: { label: 'Đổi chi nhánh NV', tone: 'blue' },
   staff_delete: { label: 'Xóa tài khoản', tone: 'red' },
   profile_update: { label: 'Cập nhật hồ sơ', tone: 'blue' },
-  password_change: { label: 'Đổi mật khẩu', tone: 'pink' }
+  password_change: { label: 'Đổi mật khẩu', tone: 'pink' },
+  settings_update: { label: 'Cập nhật cài đặt quán', tone: 'blue' }
 };
 
 let unsubLogs = null, unsubUsers = null;

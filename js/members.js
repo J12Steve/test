@@ -3,6 +3,7 @@ import { currentBranch, isOwner } from './auth.js';
 import { $, esc, age, ageMonths, isBirthday, toast } from './utils.js';
 import { tichdiem, trudiem } from './points.js';
 import { writeLog } from './audit.js';
+import { shopSettings } from './settings.js';
 
 export let members = [];
 let q = '', delId = null, pendingData = null, pendingOld = null;
@@ -16,7 +17,7 @@ function renderInfoList(el, d, showPoints = false) {
     ['Số điện thoại', d.phone || '—'],
     ['Ngày sinh', d.dob ? d.dob.split('-').reverse().join('/') : '—']
   ];
-  if (showPoints) rows.push(['Điểm hiện tại', `${d.points || 0}/10`]);
+  if (showPoints) rows.push(['Điểm hiện tại', `${d.points || 0}/${shopSettings.maxPoints || 10}`]);
   el.innerHTML = rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
 }
 
@@ -27,15 +28,15 @@ export function render() {
   const list = members.filter(m => (m.kidName || '').toLowerCase().includes(q) || (m.phone || '').includes(q));
   $('#empty').hidden = list.length > 0;
   $('#grid').innerHTML = list.map(m => {
-    const b = isBirthday(m.dob), p = m.points || 0;
+    const b = isBirthday(m.dob), p = m.points || 0, max = shopSettings.maxPoints || 10;
     return `<article class="card${b ? ' bday' : ''}" data-id="${esc(m.id)}">
       <div class="card-head">
         <div><h3>${esc(m.kidName)}${b ? ' 🎂' : ''}</h3><p class="muted">${b ? 'Sinh nhật hôm nay' : esc(age(m.dob) || 'Chưa có ngày sinh')}</p></div>
         <div class="row"><button class="link" data-act="edit">Sửa</button>${isOwner() ? '<button class="link danger" data-act="del">Xóa</button>' : ''}</div>
       </div>
-      <p class="muted small">Bố: ${esc(m.dadName || '—')}<br>Mẹ: ${esc(m.momName || '—')}</p>
-      <div class="dots">${Array.from({ length: 10 }, (_, i) => `<button class="dot${i < p ? ' on' : ''}" data-act="pt" aria-label="Tích điểm cho ${esc(m.kidName)}"></button>`).join('')}</div>
-      <div class="card-foot"><span>${esc(m.phone || '—')}</span><strong class="${p >= 10 ? 'full' : ''}">${p}/10</strong></div>
+      <p class="muted small card-parents">Bố: ${esc(m.dadName || '—')}<br>Mẹ: ${esc(m.momName || '—')}</p>
+      <div class="dots">${Array.from({ length: max }, (_, i) => `<button class="dot${i < p ? ' on' : ''}" data-act="pt" aria-label="Tích điểm cho ${esc(m.kidName)}"></button>`).join('')}</div>
+      <div class="card-foot"><span>${esc(m.phone || '—')}</span><strong class="${p >= max ? 'full' : ''}">${p}/${max}</strong></div>
     </article>`;
   }).join('');
 }
@@ -54,9 +55,11 @@ $('#grid').addEventListener('click', e => {
 });
 
 function syncPt(val) {
-  const n = Math.min(10, Math.max(0, parseInt(val, 10) || 0));
+  const max = shopSettings.maxPoints || 10;
+  const n = Math.min(max, Math.max(0, parseInt(val, 10) || 0));
+  form.elements.points.max = max;
   form.elements.points.value = n;
-  $('#ptVal').textContent = `${n}/10`;
+  $('#ptVal').textContent = `${n}/${max}`;
 }
 form.elements.points.addEventListener('input', e => syncPt(e.target.value));
 $('#btnPtMinus').addEventListener('click', () => syncPt(Number(form.elements.points.value) - 1));
@@ -85,9 +88,11 @@ form.addEventListener('submit', async e => {
   if (phone && members.some(m => m.phone === phone && m.id !== mid)) return err('Số điện thoại này đã có thẻ ở chi nhánh này.');
   const name = kid || phone;
   if (!name) return err('Cần tên bé hoặc số điện thoại.');
-  if (!mid && dob && ageMonths(dob) < 12) { dlg.close(); return toast(`Bé ${name} dưới 12 tháng: miễn phí vé, chưa cần tạo thẻ.`); }
+  const freeMonths = shopSettings.freeAgeMonths ?? 12;
+  if (!mid && dob && freeMonths > 0 && ageMonths(dob) < freeMonths) { dlg.close(); return toast(`Bé ${name} dưới ${freeMonths} tháng: miễn phí vé, chưa cần tạo thẻ.`); }
   const old = members.find(m => m.id === mid);
-  const pts = old ? Math.min(10, Math.max(0, parseInt(v('points'), 10) || 0)) : 0;
+  const max = shopSettings.maxPoints || 10;
+  const pts = old ? Math.min(max, Math.max(0, parseInt(v('points'), 10) || 0)) : 0;
   pendingOld = old ? { kidName: old.kidName || '', dadName: old.dadName || '', momName: old.momName || '', phone: old.phone || '', dob: old.dob || '', points: old.points || 0 } : null;
   pendingData = { id: mid || String(Date.now()), kidName: name, dadName: dad, momName: mom, phone, dob,
     points: pts, branchId: old ? old.branchId : currentBranch(), updatedAt: new Date().toISOString() };
@@ -115,7 +120,7 @@ $('#btnCmOk').addEventListener('click', async () => {
       const after = { kidName: saved.kidName || '', dadName: saved.dadName || '', momName: saved.momName || '', phone: saved.phone || '', dob: saved.dob || '', points: saved.points || 0 };
       writeLog({ action: 'member_edit', targetName: saved.kidName, targetPhone: saved.phone, branchId: saved.branchId, detail: 'Cập nhật thông tin thẻ thành viên', before: pendingOld, after });
     } else {
-      writeLog({ action: 'member_add', targetName: saved.kidName, targetPhone: saved.phone, branchId: saved.branchId, detail: `Thêm thẻ mới (${saved.points || 0}/10 điểm)` });
+      writeLog({ action: 'member_add', targetName: saved.kidName, targetPhone: saved.phone, branchId: saved.branchId, detail: `Thêm thẻ mới (${saved.points || 0}/${shopSettings.maxPoints || 10} điểm)` });
     }
     pendingData = null;
     pendingOld = null;
@@ -134,7 +139,7 @@ $('#btnDelOk').addEventListener('click', async () => {
     del.close();
     toast('Đã xóa thành viên.');
     if (target) {
-      writeLog({ action: 'member_delete', targetName: target.kidName, targetPhone: target.phone, branchId: target.branchId, detail: `Xóa thẻ (${target.points || 0}/10 điểm)` });
+      writeLog({ action: 'member_delete', targetName: target.kidName, targetPhone: target.phone, branchId: target.branchId, detail: `Xóa thẻ (${target.points || 0}/${shopSettings.maxPoints || 10} điểm)` });
     }
   }
   catch { toast('Không xóa được thành viên.', 'err'); }
