@@ -6,7 +6,17 @@ import { writeLog } from './audit.js';
 
 const PREF_KEY = 'sa_device_prefs';
 const DEFAULT_ICON = 'assets/icons/logo-removed.png';
-const DEFAULT_SHOP = { maxPoints: 10, freeAgeMonths: 12, stampUrl: '', faviconUrl: '' };
+const DEFAULT_SHOP = {
+  maxPoints: 10,
+  freeAgeMonths: 12,
+  stampUrl: '',
+  faviconUrl: '',
+  earnRateAmount: 50000,
+  earnRatePoints: 1,
+  areaRates: 'Khu vui chơi: 50.000đ = 1 điểm; Khu ăn uống: 100.000đ = 1 điểm',
+  pointExpiryDays: 365,
+  expiryWarnDays: 14
+};
 const DEFAULT_PREFS = { fontScale: 100, theme: 'light', sound: true, layout: 'grid' };
 
 export const shopSettings = { ...DEFAULT_SHOP };
@@ -143,10 +153,26 @@ export function startSettings(onShopChange) {
     shopSettings.freeAgeMonths = Number.isFinite(fa) && fa >= 0 && fa <= 36 ? fa : DEFAULT_SHOP.freeAgeMonths;
     shopSettings.stampUrl = typeof d.stampUrl === 'string' ? d.stampUrl : '';
     shopSettings.faviconUrl = typeof d.faviconUrl === 'string' ? d.faviconUrl : '';
+    shopSettings.earnRateAmount = Number.isFinite(Number(d.earnRateAmount)) && Number(d.earnRateAmount) > 0 ? Number(d.earnRateAmount) : DEFAULT_SHOP.earnRateAmount;
+    shopSettings.earnRatePoints = Number.isFinite(Number(d.earnRatePoints)) && Number(d.earnRatePoints) > 0 ? Number(d.earnRatePoints) : DEFAULT_SHOP.earnRatePoints;
+    shopSettings.areaRates = typeof d.areaRates === 'string' && d.areaRates ? d.areaRates : DEFAULT_SHOP.areaRates;
+    shopSettings.pointExpiryDays = Number.isFinite(Number(d.pointExpiryDays)) && Number(d.pointExpiryDays) >= 0 ? Number(d.pointExpiryDays) : DEFAULT_SHOP.pointExpiryDays;
+    shopSettings.expiryWarnDays = Number.isFinite(Number(d.expiryWarnDays)) && Number(d.expiryWarnDays) >= 0 ? Number(d.expiryWarnDays) : DEFAULT_SHOP.expiryWarnDays;
     applyShopBranding();
     fillShopForm();
     if (onShopChange) onShopChange();
   }, () => {});
+}
+
+export async function saveShopSettingsDirect(patch) {
+  await setDoc(doc(db, 'settings', 'shop'), {
+    ...patch,
+    updatedAt: new Date().toISOString()
+  }, { merge: true });
+  writeLog({
+    action: 'settings_update',
+    detail: `Cập nhật quy tắc: ${JSON.stringify(patch).slice(0, 180)}`
+  });
 }
 
 export function stopSettings() {

@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/components.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
 
@@ -61,19 +62,22 @@
 
     <nav class="tabs">
       <details class="nav-group" open>
-        <summary>Quản lý thẻ</summary>
+        <summary>Nghiệp vụ điểm</summary>
         <div class="nav-items">
-          <button data-tab="members" class="on"><img class="ico" src="assets/icons/user-group.png" alt="" aria-hidden="true">Thành viên</button>
+          <button type="button" data-tab="members" class="on"><img class="ico" src="assets/icons/user-group.png" alt="" aria-hidden="true">Thành viên</button>
+          <button type="button" data-tab="requests" id="tabRequests" hidden><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Duyệt &amp; Đổi quà <span id="reqPendingBadge" class="nav-badge" hidden>0</span></button>
+          <button type="button" data-tab="rules" id="tabRules" hidden><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>Quy tắc &amp; KM</button>
+          <button type="button" data-tab="reports" id="tabReports" hidden><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>Báo cáo điểm</button>
         </div>
       </details>
 
       <details class="nav-group" id="navAdminGroup" open>
         <summary>Tài khoản &amp; Quản trị</summary>
         <div class="nav-items">
-          <button data-tab="staff" id="tabStaff"><img class="ico" src="assets/icons/circle-user.png" alt="" aria-hidden="true">Tài khoản</button>
-          <button data-tab="tools" id="tabTools" hidden><img class="ico" src="assets/icons/file-database.png" alt="" aria-hidden="true">Dữ liệu</button>
-          <button data-tab="logs" id="tabLogs" hidden><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>Lịch sử hoạt động</button>
-          <button data-tab="settings" id="tabSettings"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Cài đặt</button>
+          <button type="button" data-tab="staff" id="tabStaff"><img class="ico" src="assets/icons/circle-user.png" alt="" aria-hidden="true">Tài khoản</button>
+          <button type="button" data-tab="tools" id="tabTools" hidden><img class="ico" src="assets/icons/file-database.png" alt="" aria-hidden="true">Dữ liệu</button>
+          <button type="button" data-tab="logs" id="tabLogs" hidden><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>Nhật ký thao tác</button>
+          <button type="button" data-tab="settings" id="tabSettings"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Cài đặt</button>
         </div>
       </details>
     </nav>
@@ -86,18 +90,137 @@
           <span class="net-metrics muted small"><span id="netPing">— ms</span> · <span id="netSpeed">— Mbps</span></span>
         </div>
       </div>
-      <button id="btnLogout" class="btn ghost btn-logout"><img class="ico" src="assets/icons/log-out.png" alt="" aria-hidden="true">Đăng xuất</button>
+      <button type="button" id="btnInstallShortcut" class="btn ghost" hidden>Tạo shortcut Desktop</button>
+      <button type="button" id="btnLogout" class="btn ghost btn-logout"><img class="ico" src="assets/icons/log-out.png" alt="" aria-hidden="true">Đăng xuất</button>
     </div>
   </aside>
 
   <main>
     <div id="pane-members">
-      <div class="toolbar">
-        <input id="search" type="search" placeholder="Tìm theo tên hoặc số điện thoại" aria-label="Tìm thành viên">
-        <button id="btnAdd" class="btn">Thêm thành viên</button>
-      </div>
+      <search class="toolbar">
+        <input id="search" type="search" placeholder="Tìm theo tên, SĐT hoặc mã thẻ / QR" aria-label="Tìm thành viên theo tên, số điện thoại hoặc mã QR">
+        <button type="button" id="btnAdd" class="btn">Đăng ký thành viên</button>
+      </search>
       <div id="grid" class="grid"></div>
-      <p id="empty" class="empty" hidden>Chưa có thành viên nào. Bấm "Thêm thành viên" để tạo thẻ đầu tiên.</p>
+      <p id="empty" class="empty" hidden>Chưa có thành viên nào khớp tìm kiếm.</p>
+    </div>
+
+    <div id="pane-requests" hidden>
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Hàng đợi phê duyệt điểm &amp; thao tác</h2>
+            <p class="muted small">Nguyên tắc BR-04: Người tạo yêu cầu không được tự duyệt. Mọi thao tác đều lưu lý do &amp; nhật ký.</p>
+          </div>
+          <label class="inline-lbl">Trạng thái
+            <select id="reqStatusFilter">
+              <option value="pending">Chờ duyệt</option>
+              <option value="approved">Đã duyệt</option>
+              <option value="rejected">Từ chối</option>
+              <option value="all">Tất cả</option>
+            </select>
+          </label>
+        </div>
+        <div tabindex="0" role="region" aria-label="Danh sách yêu cầu phê duyệt" class="table-wrap">
+          <table>
+            <thead><tr><th>Thời gian</th><th>Loại yêu cầu</th><th>Đối tượng</th><th>Số điểm</th><th>Lý do &amp; Bằng chứng</th><th>Người gửi</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+            <tbody id="reqBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Lịch sử đổi quà / vé gần đây</h2>
+            <p class="muted small">Hủy lệnh đổi điểm sẽ hoàn lại điểm khả dụng cho thành viên (FR-08).</p>
+          </div>
+        </div>
+        <div tabindex="0" role="region" aria-label="Lịch sử đổi quà và vé" class="table-wrap">
+          <table>
+            <thead><tr><th>Thời gian</th><th>Thành viên</th><th>Quà / Vé đã đổi</th><th>Số điểm</th><th>Thu ngân</th><th>Thao tác</th></tr></thead>
+            <tbody id="redeemBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="pane-rules" hidden>
+      <form id="rulesForm" class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Quy tắc tích điểm &amp; hạn dùng (FR-11, FR-13)</h2>
+            <p class="muted small">Quản trị &amp; Quản lý tổng chỉnh sửa trực tiếp; CSKH có thể gửi đề xuất duyệt.</p>
+          </div>
+          <button type="submit" id="btnSaveRules" class="btn">Lưu quy tắc tích &amp; hạn dùng</button>
+        </div>
+        <div class="fields">
+          <label>Chi tiêu quy đổi (VNĐ)<input name="earnRateAmount" type="number" min="1000" step="1000" required></label>
+          <label>Số điểm nhận được<input name="earnRatePoints" type="number" min="1" step="1" required></label>
+          <label>Hạn dùng điểm (ngày, 0 = không hết hạn)<input name="pointExpiryDays" type="number" min="0" step="1" required></label>
+          <label>Cảnh báo trước khi hết hạn (ngày)<input name="expiryWarnDays" type="number" min="0" step="1" required></label>
+        </div>
+        <label>Tỷ lệ theo khu vực / dịch vụ<input name="areaRates" placeholder="Ví dụ: Khu vui chơi 50.000đ = 1đ; Cafe 100.000đ = 1đ"></label>
+      </form>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Danh mục quà / vé / ưu đãi đổi điểm (FR-12)</h2>
+            <p class="muted small">Áp dụng khi thu ngân tạo lệnh đổi điểm cho thành viên.</p>
+          </div>
+          <button type="button" id="btnAddReward" class="btn">Thêm quà / vé</button>
+        </div>
+        <div tabindex="0" role="region" aria-label="Danh mục quà và vé đổi điểm" class="table-wrap">
+          <table>
+            <thead><tr><th>Tên quà / vé</th><th>Phân loại</th><th>Điểm cần đổi</th><th>Chi nhánh</th><th>Trạng thái</th><th></th></tr></thead>
+            <tbody id="rewardsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Chiến dịch nhân điểm khuyến mãi (FR-14)</h2>
+            <p class="muted small">Điểm thưởng chiến dịch có thể để trạng thái chờ kích hoạt (BR-02).</p>
+          </div>
+          <button type="button" id="btnAddCampaign" class="btn">Tạo chiến dịch nhân điểm</button>
+        </div>
+        <div tabindex="0" role="region" aria-label="Danh sách chiến dịch nhân điểm" class="table-wrap">
+          <table>
+            <thead><tr><th>Tên chiến dịch</th><th>Hệ số</th><th>Thời gian áp dụng</th><th>Chi nhánh</th><th></th></tr></thead>
+            <tbody id="campaignsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="pane-reports" hidden>
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Báo cáo điểm &amp; đối soát (FR-15, FR-16)</h2>
+            <p class="muted small">Tổng hợp điểm tích lũy, đổi quà, hoàn/hủy, điều chỉnh và hết hạn.</p>
+          </div>
+          <div class="row">
+            <button type="button" id="btnRepExportXlsx" class="btn">Xuất Excel</button>
+            <button type="button" id="btnRepExportCsv" class="btn ghost">Xuất CSV</button>
+          </div>
+        </div>
+        <div class="fields log-filters">
+          <label>Chi nhánh<select id="repBranch"><option value="">Tất cả chi nhánh</option><option value="cn1">Chi nhánh 1</option><option value="cn2">Chi nhánh 2</option></select></label>
+          <label>Từ ngày<input id="repFrom" type="date"></label>
+          <label>Đến ngày<input id="repTo" type="date"></label>
+        </div>
+        <div id="repStats" class="stats-grid"></div>
+      </div>
+      <div class="panel table-wrap" tabindex="0" role="region" aria-label="Chi tiết giao dịch báo cáo">
+        <table>
+          <thead><tr><th>Thời gian</th><th>Chi nhánh</th><th>Thành viên</th><th>Loại GD</th><th>Biến động</th><th>Sau GD</th><th>Lý do / Quà</th><th>Người thực hiện</th></tr></thead>
+          <tbody id="repTxBody"></tbody>
+        </table>
+      </div>
     </div>
 
     <div id="pane-staff" hidden>
@@ -260,25 +383,100 @@
   </main>
 </section>
 
-<dialog id="dlgMember">
+<dialog id="dlgMember" aria-labelledby="mTitle">
   <form id="memberForm" method="dialog">
-    <h2 id="mTitle">Thêm thành viên</h2>
+    <h2 id="mTitle">Đăng ký thành viên</h2>
     <input type="hidden" name="mid">
-    <label>Tên bé<input name="kid" placeholder="Bỏ trống thì dùng số điện thoại"></label>
+    <label>Họ tên bé<input name="kid" placeholder="Bỏ trống thì dùng số điện thoại" autofocus></label>
+    <div class="fields">
+      <label>Giới tính<select name="gender"><option value="Nam">Nam</option><option value="Nữ">Nữ</option><option value="Khác">Khác</option></select></label>
+      <label>Mã thẻ / QR<input name="cardCode" placeholder="Tự sinh SA-XXXXXX"></label>
+    </div>
     <label>Bố<input name="dad"></label>
     <label>Mẹ<input name="mom"></label>
-    <label>Số điện thoại<input name="phone" inputmode="numeric" maxlength="10"></label>
+    <label>Số điện thoại<input name="phone" type="tel" inputmode="numeric" maxlength="10" autocomplete="tel"></label>
     <label>Ngày sinh<input name="dob" type="date"></label>
-    <div id="fPointsWrap" class="pt-field" hidden>
-      <div class="pt-head"><span>Điểm tích lũy</span><strong id="ptVal">0/10</strong></div>
-      <div class="pt-ctrl">
-        <button type="button" class="btn ghost pt-step" id="btnPtMinus" aria-label="Giảm 1 điểm">−</button>
-        <input name="points" type="range" min="0" max="10" step="1" value="0" aria-label="Điều chỉnh điểm">
-        <button type="button" class="btn ghost pt-step" id="btnPtPlus" aria-label="Tăng 1 điểm">+</button>
-      </div>
-    </div>
     <p id="mErr" class="err" role="alert"></p>
-    <div class="actions"><button type="button" class="btn ghost" data-close>Hủy</button><button type="submit" class="btn">Lưu</button></div>
+    <div class="actions"><button type="button" class="btn ghost" data-close>Hủy</button><button type="submit" class="btn">Tiếp tục</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgMemberDetail" class="wide" aria-labelledby="mdTitle">
+  <h2 id="mdTitle">Chi tiết thành viên</h2>
+  <div class="detail-top">
+    <dl id="mdInfo" class="info-list"></dl>
+    <div class="qr-panel">
+      <div id="mdQrBox" class="qr-box"></div>
+      <span class="muted small">Mã QR thành viên</span>
+    </div>
+  </div>
+  <div class="row" style="margin-bottom:.75rem">
+    <button type="button" id="btnActivatePending" class="btn sm" hidden>Kích hoạt điểm chờ</button>
+    <button type="button" id="btnToggleMemberLock" class="btn sm ghost danger" hidden>Khóa thẻ</button>
+  </div>
+  <h3>Lịch sử giao dịch điểm</h3>
+  <div tabindex="0" role="region" aria-label="Lịch sử giao dịch thành viên" class="table-wrap">
+    <table>
+      <thead><tr><th>Thời gian</th><th>Loại</th><th>Biến động</th><th>Sau GD</th><th>Lý do</th></tr></thead>
+      <tbody id="mdTxBody"></tbody>
+    </table>
+  </div>
+  <div class="actions"><button type="button" class="btn" data-close>Đóng</button></div>
+</dialog>
+
+<dialog id="dlgPointAction" aria-labelledby="paTitle">
+  <form id="pointActionForm" method="dialog">
+    <h2 id="paTitle">Thao tác điểm</h2>
+    <input type="hidden" name="memberId">
+    <p id="paMemberInfo" class="muted small"></p>
+    <label>Loại thao tác<select name="actionType"></select></label>
+    <label>Số điểm<input name="delta" type="number" min="1" step="1" value="1" required></label>
+    <div id="paCampWrap" hidden>
+      <label>Áp dụng chiến dịch nhân điểm<select name="campaignId"></select></label>
+    </div>
+    <label><span id="paReasonLabel">Lý do (không bắt buộc khi cộng điểm)</span><input name="reason" placeholder="VD: Tích điểm vé khu vui chơi / Hoàn điểm hủy vé..."></label>
+    <label>Bằng chứng / Mã chứng từ (nếu có)<input name="evidence" placeholder="VD: Mã hóa đơn, ảnh chụp biên lai..."></label>
+    <p id="paErr" class="err" role="alert"></p>
+    <div class="actions"><button type="button" class="btn ghost" data-close>Hủy</button><button type="submit" id="paSubmitBtn" class="btn">Xác nhận</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgRedeem" aria-labelledby="rdTitle">
+  <form id="redeemForm" method="dialog">
+    <h2 id="rdTitle">Đổi điểm lấy quà / vé (FR-07)</h2>
+    <input type="hidden" name="memberId">
+    <p id="rdMemberInfo" class="muted small"></p>
+    <label>Chọn quà / vé<select name="rewardId" required></select></label>
+    <label>Ghi chú xuất quà/vé<input name="note" placeholder="Không bắt buộc"></label>
+    <p id="rdErr" class="err" role="alert"></p>
+    <div class="actions"><button type="button" class="btn ghost" data-close>Hủy</button><button type="submit" id="rdSubmitBtn" class="btn">Xác nhận đổi điểm</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgReward" aria-labelledby="rwTitle">
+  <form id="rewardForm" method="dialog">
+    <h2 id="rwTitle">Thêm quà / vé đổi điểm</h2>
+    <label>Tên quà / vé / ưu đãi<input name="name" required placeholder="VD: Vé khu vui chơi ngày thường"></label>
+    <label>Phân loại<select name="category"><option value="Vé chơi">Vé chơi</option><option value="Quà tặng">Quà tặng</option><option value="Ưu đãi">Ưu đãi</option></select></label>
+    <label>Số điểm cần đổi<input name="pointsCost" type="number" min="1" step="1" value="10" required></label>
+    <label>Chi nhánh áp dụng<select name="branchId"><option value="all">Tất cả chi nhánh</option><option value="cn1">Chi nhánh 1</option><option value="cn2">Chi nhánh 2</option></select></label>
+    <div class="actions"><button type="button" class="btn ghost" data-close>Hủy</button><button type="submit" class="btn">Lưu quà/vé</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgCampaign" aria-labelledby="cpTitle">
+  <form id="campaignForm" method="dialog">
+    <h2 id="cpTitle">Tạo chiến dịch nhân điểm (FR-14)</h2>
+    <label>Tên chiến dịch<input name="name" required placeholder="VD: Cuối tuần nhân đôi điểm"></label>
+    <label>Hệ số nhân điểm (xN)<input name="multiplier" type="number" min="2" max="10" step="1" value="2" required></label>
+    <div class="fields">
+      <label>Từ ngày<input name="startDate" type="date" required></label>
+      <label>Đến ngày<input name="endDate" type="date" required></label>
+    </div>
+    <label>Khu vực / Dịch vụ<input name="area" placeholder="VD: Toàn khu vui chơi"></label>
+    <label>Chi nhánh<select name="branchId"><option value="all">Tất cả chi nhánh</option><option value="cn1">Chi nhánh 1</option><option value="cn2">Chi nhánh 2</option></select></label>
+    <label class="switch-row"><input name="pendingActivation" type="checkbox"><span>Điểm thưởng ở trạng thái chờ kích hoạt (BR-02)</span></label>
+    <div class="actions"><button type="button" class="btn ghost" data-close>Hủy</button><button type="submit" class="btn">Lưu chiến dịch</button></div>
   </form>
 </dialog>
 
@@ -341,7 +539,14 @@
     <label>Tên hiển thị<input name="sn" placeholder="Không bắt buộc"></label>
     <label>Tên đăng nhập<input name="su" autocapitalize="none" required></label>
     <label>Mật khẩu<input name="sp" type="password" autocomplete="new-password" required></label>
-    <label id="fRoleWrap">Vai trò<select name="sr"><option value="staff">Nhân viên</option><option value="manager">Quản lý</option></select></label>
+    <label id="fRoleWrap">Vai trò<select name="sr">
+      <option value="cashier">Thu ngân</option>
+      <option value="branch_manager">Quản lý chi nhánh</option>
+      <option value="cskh">CSKH / Marketing</option>
+      <option value="accountant">Kế toán / Kiểm soát</option>
+      <option value="general_manager">Chủ / Quản lý tổng</option>
+      <option value="admin">Quản trị hệ thống</option>
+    </select></label>
     <label id="fBranchWrap">Chi nhánh<select name="sb"><option value="cn1">Chi nhánh 1</option><option value="cn2">Chi nhánh 2</option></select></label>
     <p id="sErr" class="err" role="alert"></p>
     <div class="actions"><button type="button" class="btn ghost" data-close>Hủy</button><button type="submit" class="btn">Tạo tài khoản</button></div>

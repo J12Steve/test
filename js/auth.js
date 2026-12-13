@@ -1,15 +1,28 @@
 import { firebaseConfig, auth, db } from './firebase-config.js';
-import { signInWithEmailAndPassword, signOut, onAuthStateChanged, createUserWithEmailAndPassword, getAuth, EmailAuthProvider, reauthenticateWithCredential, updatePassword }
-  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {
+  signInWithEmailAndPassword, signOut, onAuthStateChanged,
+  createUserWithEmailAndPassword, getAuth, EmailAuthProvider,
+  reauthenticateWithCredential, updatePassword
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { emailOf } from './utils.js';
+import { emailOf, normalizeRole } from './utils.js';
+import { permLevel, hasPerm, isDirectPerm, isRequestOnlyPerm, canApprovePerm } from './rbac.js';
 
-// session: uid, username, displayName, role, branchId, view (chi nhánh đang xem)
+// session: uid, username, displayName, role, normRole, branchId, view (chi nhánh đang xem)
 export const session = {};
-export const isOwner = () => session.role === 'owner';
-export const canManage = () => session.role === 'owner' || session.role === 'manager';
-export const currentBranch = () => (isOwner() ? session.view : session.branchId);
+
+export const myRole = () => normalizeRole(session.role);
+export const isOwner = () => myRole() === 'admin' || myRole() === 'general_manager';
+export const isGlobalViewer = () => ['admin', 'general_manager', 'accountant'].includes(myRole());
+export const canManage = () => ['admin', 'general_manager', 'branch_manager'].includes(myRole());
+export const currentBranch = () => (isGlobalViewer() ? (session.view || 'cn1') : (session.branchId || 'cn1'));
+
+export const can = (code, allowed) => hasPerm(session.role, code, allowed);
+export const perm = code => permLevel(session.role, code);
+export const canDirect = code => isDirectPerm(session.role, code);
+export const mustRequest = code => isRequestOnlyPerm(session.role, code);
+export const canApprove = code => canApprovePerm(session.role, code);
 
 export const login = (u, p) => signInWithEmailAndPassword(auth, emailOf(u), p);
 export const logout = () => signOut(auth);
@@ -25,7 +38,11 @@ export function watchAuth(cb) {
         await signOut(auth);
         return cb(null, 'Tài khoản chưa được cấp quyền hoặc đã bị khóa.');
       }
-      Object.assign(session, d, { uid: user.uid, view: d.branchId || 'cn1' });
+      Object.assign(session, d, {
+        uid: user.uid,
+        normRole: normalizeRole(d.role),
+        view: d.branchId || 'cn1'
+      });
       cb(session);
     } catch (e) {
       await signOut(auth);
@@ -51,7 +68,12 @@ export async function createAccount({ username, password, displayName, role, bra
     const cred = await createUserWithEmailAndPassword(sa, emailOf(username), password);
     await signOut(sa);
     await setDoc(doc(db, 'users', cred.user.uid), {
-      username: username.trim().toLowerCase(), displayName, role, branchId, active: true
+      username: username.trim().toLowerCase(),
+      displayName,
+      role,
+      branchId,
+      active: true,
+      createdAt: new Date().toISOString()
     });
   } finally { await deleteApp(sec); }
 }

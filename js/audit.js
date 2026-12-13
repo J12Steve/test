@@ -2,29 +2,43 @@ import { db } from './firebase-config.js';
 import {
   collection, addDoc, onSnapshot, query, orderBy, limit, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { session, isOwner } from './auth.js';
+import { session, can, isGlobalViewer } from './auth.js';
 import { watchUsers } from './db.js';
 import { $, esc, toast, BRANCHES, ROLES } from './utils.js';
+import { where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 export const LOG_TYPES = {
   login: { label: 'Đăng nhập', tone: 'blue' },
   logout: { label: 'Đăng xuất', tone: 'muted' },
-  point_add: { label: 'Tích điểm (+1)', tone: 'pink' },
-  point_sub: { label: 'Trừ điểm (-1)', tone: 'red' },
-  point_free: { label: 'Đổi vé miễn phí', tone: 'ok' },
+  point_add: { label: 'Cộng điểm (+)', tone: 'pink' },
+  point_sub: { label: 'Trừ điểm (-)', tone: 'red' },
+  point_free: { label: 'Đổi quà/vé', tone: 'ok' },
+  point_redeem: { label: 'Đổi điểm lấy quà/vé', tone: 'ok' },
+  redeem_cancel: { label: 'Hủy lệnh đổi điểm', tone: 'red' },
+  point_refund: { label: 'Hoàn điểm', tone: 'blue' },
+  point_adjust: { label: 'Điều chỉnh điểm', tone: 'pink' },
+  point_request: { label: 'Gửi yêu cầu điểm', tone: 'blue' },
+  point_approve: { label: 'Phê duyệt yêu cầu', tone: 'ok' },
+  point_reject: { label: 'Từ chối yêu cầu', tone: 'red' },
+  point_expire: { label: 'Hết hạn điểm', tone: 'muted' },
+  bonus_activate: { label: 'Kích hoạt điểm chờ', tone: 'ok' },
   member_add: { label: 'Thêm thành viên', tone: 'ok' },
   member_edit: { label: 'Sửa thành viên', tone: 'blue' },
+  member_lock: { label: 'Khóa / Mở thành viên', tone: 'red' },
   member_delete: { label: 'Xóa thành viên', tone: 'red' },
   excel_import: { label: 'Nhập Excel', tone: 'blue' },
-  excel_export: { label: 'Xuất Excel', tone: 'muted' },
+  excel_export: { label: 'Xuất Excel / Báo cáo', tone: 'muted' },
   migrate: { label: 'Gắn chi nhánh cũ', tone: 'muted' },
   staff_create: { label: 'Tạo tài khoản', tone: 'ok' },
   staff_status: { label: 'Khóa / Mở tài khoản', tone: 'red' },
   staff_branch: { label: 'Đổi chi nhánh NV', tone: 'blue' },
+  staff_role: { label: 'Đổi vai trò NV', tone: 'blue' },
   staff_delete: { label: 'Xóa tài khoản', tone: 'red' },
   profile_update: { label: 'Cập nhật hồ sơ', tone: 'blue' },
   password_change: { label: 'Đổi mật khẩu', tone: 'pink' },
-  settings_update: { label: 'Cập nhật cài đặt quán', tone: 'blue' }
+  settings_update: { label: 'Cập nhật quy tắc/cài đặt', tone: 'blue' },
+  reward_update: { label: 'Cập nhật quà/vé', tone: 'blue' },
+  campaign_create: { label: 'Chiến dịch nhân điểm', tone: 'pink' }
 };
 
 let unsubLogs = null, unsubUsers = null;
@@ -161,19 +175,22 @@ function renderLogs() {
 
 function subscribeLogs() {
   if (unsubLogs) { unsubLogs(); unsubLogs = null; }
-  const q = query(collection(db, 'logs'), orderBy('createdAt', 'desc'), limit(logLimit));
+  const q = isGlobalViewer()
+    ? query(collection(db, 'logs'), orderBy('createdAt', 'desc'), limit(logLimit))
+    : query(collection(db, 'logs'), where('branchId', '==', session.branchId), limit(logLimit));
   unsubLogs = onSnapshot(q, s => {
-    allLogs = s.docs.map(d => ({ id: d.id, ...d.data() }));
+    allLogs = s.docs.map(d => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
     populateSelects();
     renderLogs();
   }, () => toast('Không đọc được nhật ký. Kiểm tra quyền Firestore.', 'err'));
 }
 
 export function startLogs() {
-  if (!isOwner()) return;
+  if (!can('P-21')) return;
   stopLogs();
   logLimit = 200;
-  unsubUsers = watchUsers('owner', session.branchId, list => {
+  unsubUsers = watchUsers(isGlobalViewer(), session.branchId, list => {
     knownUsers = list;
     populateSelects();
   }, () => {});

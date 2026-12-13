@@ -1,6 +1,6 @@
 import { watchUsers, updateUser, removeUser } from './db.js';
-import { createAccount, changePassword, session, isOwner } from './auth.js';
-import { $, esc, toast, BRANCHES, ROLES } from './utils.js';
+import { createAccount, changePassword, session, isOwner, isGlobalViewer, can } from './auth.js';
+import { $, esc, toast, BRANCHES, ROLES, normalizeRole } from './utils.js';
 import { writeLog } from './audit.js';
 
 let unsub = null, staffMap = new Map(), delUid = null;
@@ -57,10 +57,11 @@ $('#btnOpenCreateUser').addEventListener('click', () => {
 
 export function startStaff() {
   stopStaff();
+  if (!can('P-20', ['S', 'D'])) return;
   $('#staffListPanel').hidden = false;
   $('#fRoleWrap').hidden = !isOwner();
   $('#fBranchWrap').hidden = !isOwner();
-  unsub = watchUsers(session.role, session.branchId, list => draw(list), () => toast('Không đọc được danh sách tài khoản.', 'err'));
+  unsub = watchUsers(isGlobalViewer(), session.branchId, list => draw(list), () => toast('Không đọc được danh sách tài khoản.', 'err'));
 }
 
 export function stopStaff() {
@@ -70,12 +71,22 @@ export function stopStaff() {
 
 function draw(list) {
   staffMap = new Map(list.map(u => [u.uid, u]));
-  const rows = list.filter(u => u.uid !== session.uid && (isOwner() || u.role === 'staff'));
+  const rows = list.filter(u => u.uid !== session.uid);
+  const roleOpts = [
+    ['admin', 'Quản trị hệ thống'],
+    ['general_manager', 'Chủ / Quản lý tổng'],
+    ['branch_manager', 'Quản lý chi nhánh'],
+    ['cashier', 'Thu ngân'],
+    ['cskh', 'CSKH / Marketing'],
+    ['accountant', 'Kế toán / Kiểm soát']
+  ];
   $('#staffBody').innerHTML = rows.length ? rows.map(u => {
     const extra = [u.phone, u.dob ? u.dob.split('-').reverse().join('/') : ''].filter(Boolean).join(' · ');
+    const nr = normalizeRole(u.role);
+    const isProtected = u.role === 'owner' || nr === 'admin';
     const canEdit = isOwner();
-    const canToggle = u.role !== 'owner';
-    const canDel = isOwner() && u.role !== 'owner';
+    const canToggle = !isProtected || can('P-20', ['S']);
+    const canDel = can('P-20', ['S']) && !isProtected;
     const actions = [
       canEdit ? { attr: 'data-edit-user', label: 'Sửa', cls: 'btn ghost', mCls: '' } : null,
       canToggle ? { attr: 'data-toggle', label: u.active === false ? 'Mở khóa' : 'Khóa', cls: 'btn ghost', mCls: '' } : null,
@@ -86,7 +97,9 @@ function draw(list) {
     const mobileMenu = actions.length ? `<button type="button" id="act-trig-${esc(u.uid)}" class="btn ghost act-more" aria-haspopup="menu" aria-expanded="false" popovertarget="act-menu-${esc(u.uid)}">Tùy chỉnh ▾</button><div id="act-menu-${esc(u.uid)}" class="act-menu" popover="auto"><div focusgroup="menu nomemory" aria-labelledby="act-trig-${esc(u.uid)}">${menuHtml}</div></div>` : '';
     return `<tr data-uid="${u.uid}">
       <td><strong>${esc(u.displayName || u.username)}</strong><br><span class="muted small">@${esc(u.username)}${extra ? ` · ${esc(extra)}` : ''}</span></td>
-      <td>${esc(ROLES[u.role])}</td>
+      <td>${isOwner() && u.role !== 'owner'
+        ? `<select data-role>${roleOpts.map(([k, n]) => `<option value="${k}"${nr === k ? ' selected' : ''}>${n}</option>`).join('')}</select>`
+        : esc(ROLES[u.role] || u.role)}</td>
       <td>${isOwner() && u.role !== 'owner'
         ? `<select data-branch>${Object.entries(BRANCHES).map(([k, n]) => `<option value="${k}"${u.branchId === k ? ' selected' : ''}>${n}</option>`).join('')}</select>`
         : esc(BRANCHES[u.branchId] || '—')}</td>
@@ -228,14 +241,24 @@ $('#btnDelUserOk').addEventListener('click', async () => {
 });
 
 $('#staffBody').addEventListener('change', async e => {
-  if (!e.target.matches('[data-branch]')) return;
-  const uid = e.target.closest('tr').dataset.uid, u = staffMap.get(uid), nextBranch = e.target.value;
-  try {
-    await updateUser(uid, { branchId: nextBranch });
-    toast('Đã đổi chi nhánh.');
-    writeLog({ action: 'staff_branch', targetName: u?.displayName || u?.username || uid, branchId: nextBranch, detail: `Đổi chi nhánh tài khoản @${u?.username || uid} sang ${BRANCHES[nextBranch]}` });
+  const uid = e.target.closest('tr')?.dataset.uid;
+  const u = staffMap.get(uid);
+  if (!uid || !u) return;
+  if (e.target.matches('[data-branch]')) {
+    const nextBranch = e.target.value;
+    try {
+      await updateUser(uid, { branchId: nextBranch });
+      toast('Đã đổi chi nhánh.');
+      writeLog({ action: 'staff_branch', targetName: u?.displayName || u?.username || uid, branchId: nextBranch, detail: `Đổi chi nhánh tài khoản @${u?.username || uid} sang ${BRANCHES[nextBranch]}` });
+    } catch { toast('Không đổi được chi nhánh.', 'err'); }
+  } else if (e.target.matches('[data-role]')) {
+    const nextRole = e.target.value;
+    try {
+      await updateUser(uid, { role: nextRole });
+      toast('Đã đổi vai trò.');
+      writeLog({ action: 'staff_role', targetName: u?.displayName || u?.username || uid, branchId: u?.branchId || '', detail: `Đổi vai trò tài khoản @${u?.username || uid} sang ${ROLES[nextRole] || nextRole}` });
+    } catch { toast('Không đổi được vai trò.', 'err'); }
   }
-  catch { toast('Không đổi được chi nhánh.', 'err'); }
 });
 
 form.addEventListener('submit', async e => {

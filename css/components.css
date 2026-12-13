@@ -268,3 +268,54 @@ dialog form { display: grid; gap: 12px; } dialog > * + * { margin-top: 12px; }
 @media (max-width: 560px) {
   .toolbar { flex-direction: column; }
 }
+
+/* Modern Web Guidance: modal scroll containment & validation */
+dialog:modal { overscroll-behavior: contain; }
+dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
+input:user-invalid, select:user-invalid { border-color: #d93025; }
+
+.nav-badge {
+  margin-inline-start: auto;
+  background: var(--accent, #e88cc6);
+  color: #fff;
+  border-radius: 999px;
+  padding: 1px 7px;
+  font-size: .75rem;
+  font-weight: 600;
+}
+
+.pt-summary { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.pt-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 3px 10px; border-radius: 999px;
+  background: var(--bg, #f6f7fb); border: 1px solid var(--line);
+  font-size: .82rem;
+}
+.pt-pill.pending { border-color: #f59e0b; color: #b45309; background: #fef3c7; }
+.pt-pill.warn { border-color: #ef4444; color: #b91c1c; background: #fee2e2; }
+
+.card.is-locked { opacity: .78; border-style: dashed; }
+.badge, .badge-lock {
+  display: inline-block; padding: 2px 8px; border-radius: 999px;
+  font-size: .75rem; font-weight: 600;
+}
+.badge.ok { background: #dcfce7; color: #166534; }
+.badge.warn { background: #fef3c7; color: #92400e; }
+.badge.danger, .badge-lock { background: #fee2e2; color: #991b1b; }
+
+.card-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.btn.sm { min-block-size: 34px; padding: 6px 10px; font-size: .82rem; }
+
+.detail-top { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; margin-bottom: 12px; }
+.detail-top .info-list { flex: 1 1 240px; }
+.qr-panel { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.qr-box { min-width: 112px; min-height: 112px; display: grid; place-items: center; font-weight: 600; color: #1f2328; }
+
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 10px; margin-top: 12px; }
+.stat-card { padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg, #f8f9fc); display: flex; flex-direction: column; gap: 4px; }
+.stat-card span { font-size: .8rem; color: var(--muted); }
+.stat-card strong { font-size: 1.2rem; }
+
+.tx-pos { color: #15803d; }
+.tx-neg { color: #b91c1c; }
+.inline-lbl { display: flex; align-items: center; gap: 8px; font-size: .88rem; }

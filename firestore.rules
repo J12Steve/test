@@ -1,44 +1,115 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function me() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
-    function signedIn() { return request.auth != null && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && me().active == true; }
-    function isOwner() { return signedIn() && me().role == 'owner'; }
-    function isManager() { return signedIn() && me().role == 'manager'; }
+    function me() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+    function signedIn() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && me().active == true;
+    }
+    function role() { return me().role; }
+    function isAdmin() { return signedIn() && role() == 'admin'; }
+    function isGeneralManager() { return signedIn() && (role() == 'general_manager' || role() == 'owner'); }
+    function isBranchManager() { return signedIn() && (role() == 'branch_manager' || role() == 'manager'); }
+    function isCashier() { return signedIn() && (role() == 'cashier' || role() == 'staff'); }
+    function isCskh() { return signedIn() && role() == 'cskh'; }
+    function isAccountant() { return signedIn() && role() == 'accountant'; }
+
+    function isGlobalRole() { return isAdmin() || isGeneralManager() || isAccountant(); }
+    function isApprover() { return isAdmin() || isGeneralManager() || isBranchManager(); }
+    function sameBranch(bid) { return isGlobalRole() || (signedIn() && bid == me().branchId); }
+
+    function onlyKeys(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+    function profileKeys() {
+      return ['kidName', 'gender', 'cardCode', 'dadName', 'momName', 'phone', 'dob', 'updatedAt'];
+    }
+    function pointKeys() {
+      return ['points', 'availablePoints', 'pendingPoints', 'pointLots', 'status', 'updatedAt'];
+    }
 
     match /users/{uid} {
-      allow read: if request.auth != null && (request.auth.uid == uid || isOwner()
-                    || (isManager() && resource.data.branchId == me().branchId));
-      allow create: if isOwner()
-                    || (isManager() && request.resource.data.role == 'staff'
-                        && request.resource.data.branchId == me().branchId);
-      allow update: if isOwner()
-                    || (signedIn() && request.auth.uid == uid
-                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'phone', 'dob', 'note', 'updatedAt']))
-                    || (isManager() && resource.data.role == 'staff'
-                        && resource.data.branchId == me().branchId
-                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['active']));
-      allow delete: if isOwner() && resource.data.role != 'owner';
+      allow read: if request.auth != null && (
+        request.auth.uid == uid
+        || isGlobalRole()
+        || (isBranchManager() && resource.data.branchId == me().branchId)
+      );
+      allow create: if isAdmin() || isGeneralManager();
+      allow update: if isAdmin() || isGeneralManager()
+        || (signedIn() && request.auth.uid == uid
+            && onlyKeys(['displayName', 'phone', 'dob', 'note', 'updatedAt']));
+      allow delete: if isAdmin() && !(resource.data.role in ['admin', 'owner']);
     }
 
     match /members/{id} {
-      allow read: if isOwner() || (signedIn() && resource.data.branchId == me().branchId);
-      allow create: if isOwner() || (signedIn() && request.resource.data.branchId == me().branchId);
-      allow update: if isOwner() || (signedIn() && resource.data.branchId == me().branchId
-                                     && request.resource.data.branchId == resource.data.branchId);
-      allow delete: if isOwner();
+      allow read: if signedIn() && sameBranch(resource.data.branchId);
+      allow create: if signedIn() && !isAccountant()
+        && sameBranch(request.resource.data.branchId)
+        && request.resource.data.points >= 0
+        && (isAdmin() || isGeneralManager() || request.resource.data.points == 0);
+      allow update: if signedIn()
+        && sameBranch(resource.data.branchId)
+        && request.resource.data.branchId == resource.data.branchId
+        && request.resource.data.points >= 0
+        && (
+          isAdmin() || isGeneralManager()
+          || (isBranchManager() && (onlyKeys(profileKeys()) || onlyKeys(pointKeys())))
+          || (isCskh() && onlyKeys(profileKeys()))
+          || (isCashier()
+              && resource.data.status != 'locked'
+              && onlyKeys(['points', 'availablePoints', 'pointLots', 'updatedAt'])
+              && request.resource.data.points < resource.data.points)
+        );
+      allow delete: if isAdmin() || isGeneralManager();
+    }
+
+    match /point_requests/{id} {
+      allow read: if signedIn() && sameBranch(resource.data.branchId);
+      allow create: if signedIn() && !isAccountant()
+        && request.resource.data.createdByUid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && sameBranch(request.resource.data.branchId);
+      allow update: if signedIn()
+        && sameBranch(resource.data.branchId)
+        && resource.data.status == 'pending'
+        && resource.data.createdByUid != request.auth.uid
+        && onlyKeys(['status', 'reviewedByUid', 'reviewedByName', 'reviewedAt', 'reviewNote'])
+        && request.resource.data.reviewedByUid == request.auth.uid
+        && request.resource.data.status in ['approved', 'rejected']
+        && (
+          (resource.data.type in ['manual_add', 'refund', 'adjust', 'cancel_redeem'] && isApprover())
+          || (resource.data.type in ['member_lock', 'rule_change', 'campaign_create'] && isGeneralManager())
+        );
+      allow delete: if isAdmin();
+    }
+
+    match /point_transactions/{id} {
+      allow read: if signedIn() && sameBranch(resource.data.branchId);
+      allow create: if (isCashier() || isApprover())
+        && request.resource.data.actorUid == request.auth.uid
+        && sameBranch(request.resource.data.branchId);
+      allow update: if isApprover()
+        && sameBranch(resource.data.branchId)
+        && onlyKeys(['status'])
+        && request.resource.data.status == 'cancelled';
+      allow delete: if false;
     }
 
     match /logs/{id} {
-      allow read: if isOwner();
+      allow read: if isAdmin() || isGeneralManager() || isAccountant()
+        || (isBranchManager() && resource.data.branchId == me().branchId);
       allow create: if signedIn()
-                    && request.resource.data.actorUid == request.auth.uid;
+        && request.resource.data.actorUid == request.auth.uid
+        && sameBranch(request.resource.data.branchId);
       allow update, delete: if false;
     }
 
     match /settings/{id} {
       allow read: if signedIn();
-      allow write: if isOwner();
+      allow write: if isAdmin() || isGeneralManager();
     }
   }
 }
