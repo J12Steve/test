@@ -23,6 +23,25 @@
 
 ---
 
+## Hình ảnh giao diện
+
+### Màn hình đăng nhập
+![Màn hình đăng nhập](assets/screenshots/login.png)
+
+### Quản lý thành viên & tích/đổi điểm
+![Quản lý thành viên](assets/screenshots/members.png)
+
+### Hàng đợi phê duyệt & lịch sử đổi quà
+![Duyệt và đổi quà](assets/screenshots/requests.png)
+
+### Quy tắc điểm, danh mục quà/vé & chiến dịch
+![Quy tắc và khuyến mãi](assets/screenshots/rules.png)
+
+### Báo cáo điểm & đối soát
+![Báo cáo điểm](assets/screenshots/reports.png)
+
+---
+
 ## Cấu trúc thư mục
 
 - `index.html`, `manifest.json`, `css/` — Giao diện, layout (Lưới / Danh sách / POS), chế độ Sáng/Tối và hỗ trợ PWA.
