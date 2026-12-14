@@ -110,7 +110,7 @@
         <div class="panel-head">
           <div>
             <h2>Hàng đợi phê duyệt điểm &amp; thao tác</h2>
-            <p class="muted small">Nguyên tắc BR-04: Người tạo yêu cầu không được tự duyệt. Mọi thao tác đều lưu lý do &amp; nhật ký.</p>
+            <p class="muted small">Nguyên tắc: Người tạo yêu cầu không được tự duyệt. Mọi thao tác đều lưu lý do &amp; nhật ký.</p>
           </div>
           <label class="inline-lbl">Trạng thái
             <select id="reqStatusFilter">
@@ -133,7 +133,7 @@
         <div class="panel-head">
           <div>
             <h2>Lịch sử đổi quà / vé gần đây</h2>
-            <p class="muted small">Hủy lệnh đổi điểm sẽ hoàn lại điểm khả dụng cho thành viên (FR-08).</p>
+            <p class="muted small">Hủy lệnh đổi điểm sẽ hoàn lại điểm khả dụng cho thành viên.</p>
           </div>
         </div>
         <div tabindex="0" role="region" aria-label="Lịch sử đổi quà và vé" class="table-wrap">
@@ -149,7 +149,7 @@
       <form id="rulesForm" class="panel">
         <div class="panel-head">
           <div>
-            <h2>Quy tắc tích điểm &amp; hạn dùng (FR-11, FR-13)</h2>
+            <h2>Quy tắc tích điểm &amp; hạn dùng</h2>
             <p class="muted small">Quản trị &amp; Quản lý tổng chỉnh sửa trực tiếp; CSKH có thể gửi đề xuất duyệt.</p>
           </div>
           <button type="submit" id="btnSaveRules" class="btn">Lưu quy tắc tích &amp; hạn dùng</button>
@@ -166,7 +166,7 @@
       <div class="panel">
         <div class="panel-head">
           <div>
-            <h2>Danh mục quà / vé / ưu đãi đổi điểm (FR-12)</h2>
+            <h2>Danh mục quà / vé / ưu đãi đổi điểm</h2>
             <p class="muted small">Áp dụng khi thu ngân tạo lệnh đổi điểm cho thành viên.</p>
           </div>
           <button type="button" id="btnAddReward" class="btn">Thêm quà / vé</button>
@@ -182,8 +182,8 @@
       <div class="panel">
         <div class="panel-head">
           <div>
-            <h2>Chiến dịch nhân điểm khuyến mãi (FR-14)</h2>
-            <p class="muted small">Điểm thưởng chiến dịch có thể để trạng thái chờ kích hoạt (BR-02).</p>
+            <h2>Chiến dịch nhân điểm khuyến mãi</h2>
+            <p class="muted small">Điểm thưởng chiến dịch có thể để trạng thái chờ kích hoạt.</p>
           </div>
           <button type="button" id="btnAddCampaign" class="btn">Tạo chiến dịch nhân điểm</button>
         </div>
@@ -200,7 +200,7 @@
       <div class="panel">
         <div class="panel-head">
           <div>
-            <h2>Báo cáo điểm &amp; đối soát (FR-15, FR-16)</h2>
+            <h2>Báo cáo điểm &amp; đối soát</h2>
             <p class="muted small">Tổng hợp điểm tích lũy, đổi quà, hoàn/hủy, điều chỉnh và hết hạn.</p>
           </div>
           <div class="row">
@@ -265,6 +265,11 @@
         <h2>Dữ liệu cũ</h2>
         <p class="muted">Gắn Chi nhánh 1 cho các thẻ tạo trước khi có chi nhánh. Chỉ cần làm một lần.</p>
         <button id="btnMigrate" class="btn ghost" hidden>Gắn Chi nhánh 1 cho thẻ cũ</button>
+      </div>
+      <div class="panel" id="wipeBox" hidden>
+        <h2>Xóa dữ liệu</h2>
+        <p class="muted">Xóa toàn bộ thành viên và yêu cầu phê duyệt của chi nhánh đang chọn. Sổ giao dịch và nhật ký được giữ lại để đối soát. Không hoàn tác được.</p>
+        <button id="btnWipe" type="button" class="btn danger">Xóa toàn bộ dữ liệu chi nhánh</button>
       </div>
     </div>
 
@@ -443,7 +448,7 @@
 
 <dialog id="dlgRedeem" aria-labelledby="rdTitle">
   <form id="redeemForm" method="dialog">
-    <h2 id="rdTitle">Đổi điểm lấy quà / vé (FR-07)</h2>
+    <h2 id="rdTitle">Đổi điểm lấy quà / vé</h2>
     <input type="hidden" name="memberId">
     <p id="rdMemberInfo" class="muted small"></p>
     <label>Chọn quà / vé<select name="rewardId" required></select></label>
@@ -466,7 +471,7 @@
 
 <dialog id="dlgCampaign" aria-labelledby="cpTitle">
   <form id="campaignForm" method="dialog">
-    <h2 id="cpTitle">Tạo chiến dịch nhân điểm (FR-14)</h2>
+    <h2 id="cpTitle">Tạo chiến dịch nhân điểm</h2>
     <label>Tên chiến dịch<input name="name" required placeholder="VD: Cuối tuần nhân đôi điểm"></label>
     <label>Hệ số nhân điểm (xN)<input name="multiplier" type="number" min="2" max="10" step="1" value="2" required></label>
     <div class="fields">
@@ -475,7 +480,7 @@
     </div>
     <label>Khu vực / Dịch vụ<input name="area" placeholder="VD: Toàn khu vui chơi"></label>
     <label>Chi nhánh<select name="branchId"><option value="all">Tất cả chi nhánh</option><option value="cn1">Chi nhánh 1</option><option value="cn2">Chi nhánh 2</option></select></label>
-    <label class="switch-row"><input name="pendingActivation" type="checkbox"><span>Điểm thưởng ở trạng thái chờ kích hoạt (BR-02)</span></label>
+    <label class="switch-row"><input name="pendingActivation" type="checkbox"><span>Điểm thưởng ở trạng thái chờ kích hoạt</span></label>
     <div class="actions"><button type="button" class="btn ghost" data-close>Hủy</button><button type="submit" class="btn">Lưu chiến dịch</button></div>
   </form>
 </dialog>
@@ -507,6 +512,15 @@
   <p id="impSummary" class="muted"></p>
   <div id="impPreview" class="table-wrap"></div>
   <div class="actions"><button class="btn ghost" data-close>Hủy</button><button id="btnImportOk" class="btn">Nhập dữ liệu</button></div>
+</dialog>
+
+<dialog id="dlgWipe">
+  <h2>Xóa toàn bộ dữ liệu?</h2>
+  <p id="wipeSummary" class="muted"></p>
+  <p>Hệ thống tự tải file Excel sao lưu thành viên trước khi xóa. Để xác nhận, gõ <b>XOA TAT CA</b> vào ô dưới.</p>
+  <input id="wipeInput" autocomplete="off" placeholder="XOA TAT CA" aria-label="Gõ XOA TAT CA để xác nhận">
+  <p id="wipeErr" class="err" role="alert"></p>
+  <div class="actions"><button type="button" class="btn ghost" data-close>Hủy</button><button type="button" id="btnWipeOk" class="btn danger" disabled>Xóa vĩnh viễn</button></div>
 </dialog>
 
 <dialog id="dlgProfile">
@@ -541,6 +555,7 @@
     <label>Mật khẩu<input name="sp" type="password" autocomplete="new-password" required></label>
     <label id="fRoleWrap">Vai trò<select name="sr">
       <option value="cashier">Thu ngân</option>
+      <option value="employee">Nhân viên</option>
       <option value="branch_manager">Quản lý chi nhánh</option>
       <option value="cskh">CSKH / Marketing</option>
       <option value="accountant">Kế toán / Kiểm soát</option>

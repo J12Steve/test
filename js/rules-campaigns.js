@@ -47,7 +47,7 @@ export function fillRulesForm() {
   const btn = $('#btnSaveRules');
   if (btn) {
     btn.hidden = !canEdit;
-    btn.textContent = mustRequest('P-15') ? 'Gửi yêu cầu sửa quy tắc (YC)' : 'Lưu quy tắc tích & hạn dùng';
+    btn.textContent = mustRequest('P-15') ? 'Gửi yêu cầu sửa quy tắc' : 'Lưu quy tắc tích & hạn dùng';
   }
 }
 
@@ -76,7 +76,7 @@ function renderCampaigns() {
   const addBtn = $('#btnAddCampaign');
   if (addBtn) {
     addBtn.hidden = !canCreate;
-    addBtn.textContent = mustRequest('P-16') ? 'Yêu cầu tạo chiến dịch (YC)' : 'Tạo chiến dịch nhân điểm';
+    addBtn.textContent = mustRequest('P-16') ? 'Yêu cầu tạo chiến dịch' : 'Tạo chiến dịch nhân điểm';
   }
 
   body.innerHTML = campaigns.length ? campaigns.map(c => `<tr>

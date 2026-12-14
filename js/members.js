@@ -1,6 +1,6 @@
 import { saveMember, removeMember, updateMember } from './db.js';
-import { currentBranch, can, canDirect, mustRequest, isOwner } from './auth.js';
-import { $, esc, age, ageMonths, isBirthday, toast, genCardCode, fmtDateTime, fmtDate } from './utils.js';
+import { currentBranch, can, canDirect, mustRequest, isOwner, myRole } from './auth.js';
+import { $, esc, age, ageMonths, isBirthday, toast, genCardCode, fmtDateTime, fmtDate, CASHIER_MAX_ADD } from './utils.js';
 import { applyPointChange, submitRequest, redeemReward, activatePendingPoints, getExpiringSoonPoints, processExpiredPoints } from './points.js';
 import { writeLog } from './audit.js';
 import { shopSettings } from './settings.js';
@@ -60,7 +60,7 @@ export function render() {
   $('#empty').hidden = list.length > 0;
   const canEdit = can('P-03', ['S']);
   const canAddPts = can('P-06', ['T', 'YC']);
-  const canRedeem = can('P-10', ['T']);
+  const canRedeem = can('P-10', ['T', 'YC']);
   const canAdjust = can('P-12', ['T', 'YC']) || can('P-08', ['T', 'YC']);
   const max = shopSettings.maxPoints || 10;
 
@@ -97,7 +97,7 @@ export function render() {
       <div class="card-actions">
         ${canAddPts ? `<button type="button" class="btn sm" data-act="add_pt" ${locked ? 'disabled' : ''}>+ Cộng điểm</button>` : ''}
         ${canRedeem ? `<button type="button" class="btn sm ghost" data-act="redeem" ${locked || p <= 0 ? 'disabled' : ''}>Đổi quà/vé</button>` : ''}
-        ${canAdjust ? `<button type="button" class="btn sm ghost" data-act="adjust">Điều chỉnh / Hoàn</button>` : ''}
+        ${canAdjust ? `<button type="button" class="btn sm ghost" data-act="adjust">${myRole() === 'employee' ? 'Trừ điểm' : 'Điều chỉnh / Hoàn'}</button>` : ''}
       </div>
     </article>`;
   }).join('');
@@ -113,7 +113,7 @@ $('#grid').addEventListener('click', e => {
   if (act === 'detail') openMemberDetail(m);
   else if (act === 'edit') openForm(id);
   else if (act === 'add_pt') openPointActionModal(m, 'manual_add');
-  else if (act === 'adjust') openPointActionModal(m, 'adjust');
+  else if (act === 'adjust') openPointActionModal(m, myRole() === 'employee' ? 'adjust_sub' : 'adjust');
   else if (act === 'redeem') openRedeemModal(m);
   else if (act === 'del') {
     delId = id;
@@ -202,6 +202,16 @@ function openMemberDetail(m) {
   detailDlg.showModal();
 }
 
+// Chia số điểm cộng thành phần dùng ngay và phần chờ kích hoạt theo chiến dịch
+function splitByCampaign(qty, campaignId) {
+  const camp = campaignsList.find(c => c.id === campaignId);
+  const bonus = camp && camp.multiplier > 1 ? qty * (camp.multiplier - 1) : 0;
+  return camp?.pendingActivation ? { delta: qty, pendingDelta: bonus } : { delta: qty + bonus, pendingDelta: 0 };
+}
+
+// Thu ngân cộng quá mức cho phép (hoặc có điểm chờ) thì phải gửi duyệt
+const overCashierLimit = (delta, pendingDelta) => myRole() === 'cashier' && (delta > CASHIER_MAX_ADD || pendingDelta !== 0);
+
 // Modal Cộng điểm thủ công / Hoàn điểm / Điều chỉnh điểm (FR-05, FR-06, FR-09, BR-03, BR-04)
 function openPointActionModal(m, defaultType = 'manual_add') {
   const f = $('#pointActionForm');
@@ -212,11 +222,11 @@ function openPointActionModal(m, defaultType = 'manual_add') {
 
   const typeSel = f.elements.actionType;
   typeSel.innerHTML = '';
-  if (can('P-06', ['T', 'YC'])) typeSel.add(new Option('Cộng điểm thủ công (FR-05)', 'manual_add'));
-  if (can('P-08', ['T', 'YC'])) typeSel.add(new Option('Hoàn điểm hủy vé / sai sót (FR-06)', 'refund'));
+  if (can('P-06', ['T', 'YC'])) typeSel.add(new Option('Cộng điểm thủ công', 'manual_add'));
+  if (can('P-08', ['T', 'YC'])) typeSel.add(new Option('Hoàn điểm hủy vé / sai sót', 'refund'));
   if (can('P-12', ['T', 'YC'])) {
-    typeSel.add(new Option('Điều chỉnh cộng điểm (FR-09)', 'adjust_add'));
-    typeSel.add(new Option('Điều chỉnh trừ điểm (FR-09)', 'adjust_sub'));
+    if (myRole() !== 'employee') typeSel.add(new Option('Điều chỉnh cộng điểm', 'adjust_add'));
+    typeSel.add(new Option('Điều chỉnh trừ điểm', 'adjust_sub'));
   }
   if ([...typeSel.options].some(o => o.value === defaultType)) typeSel.value = defaultType;
 
@@ -233,14 +243,17 @@ function openPointActionModal(m, defaultType = 'manual_add') {
   const updateModeHint = () => {
     const val = typeSel.value;
     const permCode = val === 'manual_add' ? 'P-06' : val === 'refund' ? 'P-08' : 'P-12';
-    const isReq = mustRequest(permCode);
+    const { delta, pendingDelta } = splitByCampaign(parseInt(f.elements.delta.value, 10) || 0, campSel.value);
+    const isReq = mustRequest(permCode) || (val === 'manual_add' && overCashierLimit(delta, pendingDelta));
     const needsReason = val === 'refund' || val === 'adjust_sub';
     f.reason.required = needsReason;
     $('#paReasonLabel').textContent = needsReason ? 'Lý do (bắt buộc khi trừ / hoàn điểm)' : 'Lý do (không bắt buộc khi cộng điểm)';
     $('#paCampWrap').hidden = val !== 'manual_add' || activeCamps.length === 0;
-    $('#paSubmitBtn').textContent = isReq ? 'Gửi yêu cầu duyệt (YC)' : 'Thực hiện ngay';
+    $('#paSubmitBtn').textContent = isReq ? 'Gửi yêu cầu duyệt' : 'Thực hiện ngay';
   };
   typeSel.onchange = updateModeHint;
+  campSel.onchange = updateModeHint;
+  f.elements.delta.oninput = updateModeHint;
   updateModeHint();
 
   ptActionDlg.showModal();
@@ -270,12 +283,7 @@ $('#pointActionForm').addEventListener('submit', async e => {
 
   if (actionType === 'manual_add') {
     permCode = 'P-06';
-    const camp = campaignsList.find(c => c.id === f.campaignId.value);
-    if (camp && camp.multiplier > 1) {
-      const bonus = qty * (camp.multiplier - 1);
-      if (camp.pendingActivation) pendingDelta = bonus;
-      else delta += bonus;
-    }
+    ({ delta, pendingDelta } = splitByCampaign(qty, f.campaignId.value));
   } else if (actionType === 'refund') {
     permCode = 'P-08';
   } else if (actionType === 'adjust_add') {
@@ -290,7 +298,7 @@ $('#pointActionForm').addEventListener('submit', async e => {
   const btn = $('#paSubmitBtn');
   btn.disabled = true;
   try {
-    if (mustRequest(permCode)) {
+    if (mustRequest(permCode) || (actionType === 'manual_add' && overCashierLimit(delta, pendingDelta))) {
       await submitRequest({
         type: reqType,
         member: m,
@@ -335,6 +343,7 @@ function openRedeemModal(m) {
 
   const sel = f.elements.rewardId;
   sel.innerHTML = list.map(r => `<option value="${esc(r.id)}" data-cost="${esc(r.pointsCost)}" data-name="${esc(r.name)}">${esc(r.name)} (${r.pointsCost} điểm)</option>`).join('');
+  $('#rdSubmitBtn').textContent = mustRequest('P-10') ? 'Gửi yêu cầu duyệt' : 'Xác nhận đổi';
   redeemDlg.showModal();
 }
 
@@ -354,8 +363,19 @@ $('#redeemForm').addEventListener('submit', async e => {
   const btn = $('#rdSubmitBtn');
   btn.disabled = true;
   try {
-    await redeemReward(m.id, reward, f.note.value.trim());
-    toast(`Đã đổi ${reward.name} cho ${m.kidName}.`);
+    if (mustRequest('P-10')) {
+      await submitRequest({
+        type: 'redeem',
+        member: m,
+        delta: -reward.pointsCost,
+        reason: f.note.value.trim() || `Đổi ${reward.name} (-${reward.pointsCost} điểm)`,
+        payload: { rewardId: reward.id, rewardName: reward.name }
+      });
+      toast('Đã gửi yêu cầu đổi quà, chờ quản lý duyệt.');
+    } else {
+      await redeemReward(m.id, reward, f.note.value.trim());
+      toast(`Đã đổi ${reward.name} cho ${m.kidName}.`);
+    }
     redeemDlg.close();
   } catch (err) {
     errEl.textContent = err.message || 'Không thể đổi điểm.';

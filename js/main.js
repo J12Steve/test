@@ -1,7 +1,8 @@
-import { watchAuth, login, logout, session, isOwner, isGlobalViewer, can, currentBranch } from './auth.js';
+import { watchAuth, login, logout, session, isOwner, isGlobalViewer, can, currentBranch, myRole } from './auth.js';
 import { watchMembers } from './db.js';
 import { setMembers, setMemberContext, setQuery, openForm, render } from './members.js';
 import { initExcel } from './excel.js';
+import { initWipe } from './wipe.js';
 import { startStaff, stopStaff, fillProfile } from './staff-admin.js';
 import { writeLog, startLogs, stopLogs, initLogsUI } from './audit.js';
 import { initNetStatus } from './network.js';
@@ -41,6 +42,7 @@ if (installBtn) {
 }
 
 initExcel();
+initWipe();
 initLogsUI();
 initNetStatus();
 initSettingsUI();
@@ -103,6 +105,7 @@ watchAuth((s, msg) => {
   $('#tabTools').hidden = !isOwner();
   $('#tabLogs').hidden = !can('P-21', ['X']);
   $('#btnMigrate').hidden = !isOwner();
+  $('#wipeBox').hidden = myRole() !== 'admin';
 
   fillProfile();
   showTab('members');

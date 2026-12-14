@@ -8,6 +8,7 @@ export const ROLE_LABELS = {
   general_manager: 'Chủ / Quản lý tổng',
   branch_manager: 'Quản lý chi nhánh',
   cashier: 'Thu ngân',
+  employee: 'Nhân viên',
   cskh: 'CSKH / Marketing',
   accountant: 'Kế toán / Kiểm soát',
   // Tương thích ngược với dữ liệu cũ
@@ -17,6 +18,9 @@ export const ROLE_LABELS = {
 };
 
 export const ROLES = ROLE_LABELS;
+
+// Số điểm tối đa thu ngân được cộng trực tiếp mỗi lần (phải khớp với firestore.rules)
+export const CASHIER_MAX_ADD = 3;
 
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'

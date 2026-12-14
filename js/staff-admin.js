@@ -77,6 +77,7 @@ function draw(list) {
     ['general_manager', 'Chủ / Quản lý tổng'],
     ['branch_manager', 'Quản lý chi nhánh'],
     ['cashier', 'Thu ngân'],
+    ['employee', 'Nhân viên'],
     ['cskh', 'CSKH / Marketing'],
     ['accountant', 'Kế toán / Kiểm soát']
   ];

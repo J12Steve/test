@@ -30,6 +30,20 @@ export async function batchImport(items, branchId, replace) {
   }
 }
 
+/** Xóa toàn bộ thành viên và yêu cầu phê duyệt của một chi nhánh (chỉ admin; sổ giao dịch và nhật ký được giữ). */
+export async function wipeBranchData(branchId) {
+  const [mem, req] = await Promise.all([
+    getDocs(query(collection(db, M), where('branchId', '==', branchId))),
+    getDocs(query(collection(db, 'point_requests'), where('branchId', '==', branchId)))
+  ]);
+  for (const part of chunk([...mem.docs, ...req.docs])) {
+    const b = writeBatch(db);
+    part.forEach(d => b.delete(d.ref));
+    await b.commit();
+  }
+  return { members: mem.size, requests: req.size };
+}
+
 export async function migrateLegacy() {
   const all = await getDocs(collection(db, M));
   const legacy = all.docs.filter(d => !d.data().branchId);

@@ -319,3 +319,8 @@ input:user-invalid, select:user-invalid { border-color: #d93025; }
 .tx-pos { color: #15803d; }
 .tx-neg { color: #b91c1c; }
 .inline-lbl { display: flex; align-items: center; gap: 8px; font-size: .88rem; }
+
+/* Điện thoại: chữ trong ô nhập từ 16px trở lên để iOS không tự phóng to khi chạm vào */
+@media (pointer: coarse) {
+  input, select, textarea { font-size: max(16px, 1rem); }
+}

@@ -26,6 +26,7 @@ export const LOG_TYPES = {
   member_edit: { label: 'Sửa thành viên', tone: 'blue' },
   member_lock: { label: 'Khóa / Mở thành viên', tone: 'red' },
   member_delete: { label: 'Xóa thành viên', tone: 'red' },
+  data_wipe: { label: 'Xóa toàn bộ dữ liệu', tone: 'red' },
   excel_import: { label: 'Nhập Excel', tone: 'blue' },
   excel_export: { label: 'Xuất Excel / Báo cáo', tone: 'muted' },
   migrate: { label: 'Gắn chi nhánh cũ', tone: 'muted' },

@@ -119,7 +119,7 @@ export async function applyPointChange({
     const afterPending = beforePending + Number(pendingDelta || 0);
 
     if (afterPts < 0 || afterPending < 0) {
-      throw new Error('Điểm khả dụng không đủ (không cho phép điểm âm - BR-05).');
+      throw new Error('Điểm khả dụng không đủ (không cho phép điểm âm).');
     }
 
     const nextLots = computeUpdatedLots(d.pointLots, Number(delta || 0), Number(pendingDelta || 0), txType, nowIso);
@@ -129,6 +129,7 @@ export async function applyPointChange({
       availablePoints: afterPts,
       pendingPoints: afterPending,
       pointLots: nextLots,
+      lastTxId: txId,
       updatedAt: nowIso
     });
 
@@ -234,7 +235,7 @@ export async function submitRequest({
 export async function reviewPointRequest(req, approve, reviewNote = '') {
   if (!req || !req.id) throw new Error('Yêu cầu không hợp lệ.');
   if (req.createdByUid === session.uid) {
-    throw new Error('Người tạo yêu cầu không được tự duyệt (BR-04).');
+    throw new Error('Người tạo yêu cầu không được tự duyệt.');
   }
   const nowIso = new Date().toISOString();
   const reviewerName = session.displayName || session.username || '';
@@ -246,7 +247,7 @@ export async function reviewPointRequest(req, approve, reviewNote = '') {
     const live = reqSnap.data();
     if (live.status !== 'pending') throw new Error('Yêu cầu đã được xử lý trước đó.');
     if (live.createdByUid === session.uid) {
-      throw new Error('Người tạo yêu cầu không được tự duyệt (BR-04).');
+      throw new Error('Người tạo yêu cầu không được tự duyệt.');
     }
 
     if (!approve) {
@@ -264,7 +265,7 @@ export async function reviewPointRequest(req, approve, reviewNote = '') {
       };
     }
 
-    const isPointType = ['manual_add', 'refund', 'adjust', 'cancel_redeem'].includes(live.type);
+    const isPointType = ['manual_add', 'refund', 'adjust', 'cancel_redeem', 'redeem'].includes(live.type);
     const memberRef = (isPointType || live.type === 'member_lock') && live.memberId
       ? doc(db, 'members', live.memberId) : null;
     const memberSnap = memberRef ? await t.get(memberRef) : null;
@@ -291,7 +292,9 @@ export async function reviewPointRequest(req, approve, reviewNote = '') {
 
       const delta = live.type === 'refund' || live.type === 'cancel_redeem'
         ? Math.abs(Number(live.delta || 0))
-        : Number(live.delta || 0);
+        : live.type === 'redeem'
+          ? -Math.abs(Number(live.delta || 0))
+          : Number(live.delta || 0);
       const pendingDelta = live.type === 'manual_add' ? Number(live.pendingDelta || 0) : 0;
       const txType = live.type === 'manual_add'
         ? 'earn_manual'
@@ -299,6 +302,8 @@ export async function reviewPointRequest(req, approve, reviewNote = '') {
           ? 'refund'
           : live.type === 'cancel_redeem'
             ? 'cancel_redeem'
+            : live.type === 'redeem'
+            ? 'redeem'
             : (delta >= 0 ? 'adjust_add' : 'adjust_sub');
 
       const beforePts = Number(d.points || 0);
@@ -306,7 +311,7 @@ export async function reviewPointRequest(req, approve, reviewNote = '') {
       const afterPts = beforePts + delta;
       const afterPending = beforePending + pendingDelta;
       if (afterPts < 0 || afterPending < 0) {
-        throw new Error('Điểm khả dụng không đủ (không cho phép điểm âm - BR-05).');
+        throw new Error('Điểm khả dụng không đủ (không cho phép điểm âm).');
       }
 
       const nextLots = computeUpdatedLots(d.pointLots, delta, pendingDelta, txType, nowIso);
@@ -331,7 +336,7 @@ export async function reviewPointRequest(req, approve, reviewNote = '') {
         pendingDelta,
         beforePoints: beforePts,
         afterPoints: afterPts,
-        rewardId: '',
+        rewardId: live.payload?.rewardId || '',
         rewardName: live.payload?.rewardName || '',
         reason: live.reason || '',
         evidence: live.evidence || '',
@@ -347,7 +352,7 @@ export async function reviewPointRequest(req, approve, reviewNote = '') {
       }
 
       extraLog = {
-        action: live.type === 'manual_add' ? 'point_add' : live.type === 'refund' ? 'point_refund' : live.type === 'cancel_redeem' ? 'redeem_cancel' : 'point_adjust',
+        action: live.type === 'manual_add' ? 'point_add' : live.type === 'refund' ? 'point_refund' : live.type === 'cancel_redeem' ? 'redeem_cancel' : live.type === 'redeem' ? 'point_redeem' : 'point_adjust',
         targetName: d.kidName || live.memberName,
         targetPhone: d.phone || live.memberPhone,
         branchId: d.branchId || live.branchId,
@@ -494,7 +499,7 @@ export async function processExpiredPoints(member) {
       delta: -actualDeduct,
       beforePoints: beforePts,
       afterPoints: afterPts,
-      reason: `Hết hạn ${actualDeduct} điểm theo quy tắc hạn dùng (BR-08)`,
+      reason: `Hết hạn ${actualDeduct} điểm theo quy tắc hạn dùng`,
       status: 'completed',
       actorUid: session.uid || 'system',
       actorName: session.displayName || 'Hệ thống',

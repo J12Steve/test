@@ -14,6 +14,7 @@ service cloud.firestore {
     function isGeneralManager() { return signedIn() && (role() == 'general_manager' || role() == 'owner'); }
     function isBranchManager() { return signedIn() && (role() == 'branch_manager' || role() == 'manager'); }
     function isCashier() { return signedIn() && (role() == 'cashier' || role() == 'staff'); }
+    function isEmployee() { return signedIn() && role() == 'employee'; }
     function isCskh() { return signedIn() && role() == 'cskh'; }
     function isAccountant() { return signedIn() && role() == 'accountant'; }
 
@@ -28,7 +29,37 @@ service cloud.firestore {
       return ['kidName', 'gender', 'cardCode', 'dadName', 'momName', 'phone', 'dob', 'updatedAt'];
     }
     function pointKeys() {
-      return ['points', 'availablePoints', 'pendingPoints', 'pointLots', 'status', 'updatedAt'];
+      return ['points', 'availablePoints', 'pendingPoints', 'pointLots', 'lastTxId', 'updatedAt'];
+    }
+    function cleanNewMember() {
+      let d = request.resource.data;
+      return d.points == 0
+        && d.get('pendingPoints', 0) == 0
+        && d.get('availablePoints', 0) == 0
+        && d.get('status', 'active') == 'active'
+        && d.get('pointLots', []).size() == 0;
+    }
+
+    // Thu ngân cộng tối đa 3 điểm/lần, bắt buộc ghi kèm một giao dịch mới trong cùng lượt ghi
+    function cashierAdd(memberId) {
+      let d = request.resource.data;
+      let diff = d.points - resource.data.points;
+      let txPath = /databases/$(database)/documents/point_transactions/$(d.lastTxId);
+      let tx = getAfter(txPath).data;
+      return diff > 0 && diff <= 3
+        && d.availablePoints == d.points
+        && !exists(txPath)
+        && tx.type == 'earn_manual'
+        && tx.memberId == memberId
+        && tx.delta == diff
+        && tx.actorUid == request.auth.uid;
+    }
+    function cashierAddTx(txId) {
+      let d = request.resource.data;
+      let memberPath = /databases/$(database)/documents/members/$(d.memberId);
+      return d.type == 'earn_manual' && d.delta > 0 && d.delta <= 3
+        && getAfter(memberPath).data.lastTxId == txId
+        && getAfter(memberPath).data.points - get(memberPath).data.points == d.delta;
     }
 
     match /users/{uid} {
@@ -49,7 +80,7 @@ service cloud.firestore {
       allow create: if signedIn() && !isAccountant()
         && sameBranch(request.resource.data.branchId)
         && request.resource.data.points >= 0
-        && (isAdmin() || isGeneralManager() || request.resource.data.points == 0);
+        && (isAdmin() || isGeneralManager() || cleanNewMember());
       allow update: if signedIn()
         && sameBranch(resource.data.branchId)
         && request.resource.data.branchId == resource.data.branchId
@@ -59,9 +90,10 @@ service cloud.firestore {
           || (isBranchManager() && (onlyKeys(profileKeys()) || onlyKeys(pointKeys())))
           || (isCskh() && onlyKeys(profileKeys()))
           || (isCashier()
-              && resource.data.status != 'locked'
-              && onlyKeys(['points', 'availablePoints', 'pointLots', 'updatedAt'])
-              && request.resource.data.points < resource.data.points)
+              && resource.data.get('status', 'active') != 'locked'
+              && onlyKeys(pointKeys())
+              && request.resource.data.get('pendingPoints', 0) == resource.data.get('pendingPoints', 0)
+              && (request.resource.data.points < resource.data.points || cashierAdd(id)))
         );
       allow delete: if isAdmin() || isGeneralManager();
     }
@@ -71,6 +103,11 @@ service cloud.firestore {
       allow create: if signedIn() && !isAccountant()
         && request.resource.data.createdByUid == request.auth.uid
         && request.resource.data.status == 'pending'
+        && (!isEmployee()
+            || (request.resource.data.type == 'manual_add' && request.resource.data.delta > 0)
+            || (request.resource.data.type == 'adjust' && request.resource.data.delta < 0)
+            || request.resource.data.type == 'redeem')
+        && (request.resource.data.type != 'redeem' || request.resource.data.delta < 0)
         && sameBranch(request.resource.data.branchId);
       allow update: if signedIn()
         && sameBranch(resource.data.branchId)
@@ -80,7 +117,7 @@ service cloud.firestore {
         && request.resource.data.reviewedByUid == request.auth.uid
         && request.resource.data.status in ['approved', 'rejected']
         && (
-          (resource.data.type in ['manual_add', 'refund', 'adjust', 'cancel_redeem'] && isApprover())
+          (resource.data.type in ['manual_add', 'refund', 'adjust', 'cancel_redeem', 'redeem'] && isApprover())
           || (resource.data.type in ['member_lock', 'rule_change', 'campaign_create'] && isGeneralManager())
         );
       allow delete: if isAdmin();
@@ -90,7 +127,11 @@ service cloud.firestore {
       allow read: if signedIn() && sameBranch(resource.data.branchId);
       allow create: if (isCashier() || isApprover())
         && request.resource.data.actorUid == request.auth.uid
-        && sameBranch(request.resource.data.branchId);
+        && sameBranch(request.resource.data.branchId)
+        && request.resource.data.status == 'completed'
+        && (isApprover()
+            || (request.resource.data.type in ['redeem', 'expire'] && request.resource.data.delta < 0)
+            || cashierAddTx(id));
       allow update: if isApprover()
         && sameBranch(resource.data.branchId)
         && onlyKeys(['status'])

@@ -11,6 +11,7 @@ const REQ_LABELS = {
   refund: 'Hoàn điểm',
   adjust: 'Điều chỉnh điểm',
   cancel_redeem: 'Hủy lệnh đổi quà/vé',
+  redeem: 'Đổi quà/vé',
   member_lock: 'Khóa / Mở khóa thẻ',
   rule_change: 'Sửa quy tắc điểm',
   campaign_create: 'Tạo chiến dịch nhân điểm'
@@ -21,6 +22,7 @@ const REQ_PERM_APPROVE = {
   refund: 'P-09',
   adjust: 'P-13',
   cancel_redeem: 'P-09',
+  redeem: 'P-13',
   member_lock: 'P-04',
   rule_change: 'P-15',
   campaign_create: 'P-16'
@@ -75,7 +77,7 @@ function renderRequests() {
     let actions = '—';
     if (r.status === 'pending' && hasApprovePerm) {
       if (isSelf) {
-        actions = '<span class="muted small">Không tự duyệt (BR-04)</span>';
+        actions = '<span class="muted small">Không tự duyệt</span>';
       } else {
         actions = `<div class="row">
           <button type="button" class="btn sm" data-req-ok="${esc(r.id)}">Duyệt</button>
@@ -160,7 +162,7 @@ export function initRequestsUI() {
       const tx = txs.find(x => x.id === btn.dataset.cancelTx);
       if (!tx) return;
       const reason = prompt(`Nhập lý do hủy lệnh đổi "${tx.rewardName || 'quà/vé'}" cho ${tx.memberName}:`);
-      if (!reason || !reason.trim()) return toast('Bắt buộc nhập lý do (BR-03).', 'err');
+      if (!reason || !reason.trim()) return toast('Bắt buộc nhập lý do.', 'err');
 
       btn.disabled = true;
       try {

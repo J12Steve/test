@@ -9,7 +9,7 @@ export const PERMISSION_MATRIX = {
   'P-02': { group: 'Thành viên', name: 'Tạo thành viên', admin: 'T', general_manager: 'T', branch_manager: 'T', cashier: 'T', cskh: 'T', accountant: 'Không' },
   'P-03': { group: 'Thành viên', name: 'Sửa thành viên', admin: 'S', general_manager: 'S', branch_manager: 'S', cashier: 'Không', cskh: 'S', accountant: 'Không' },
   'P-04': { group: 'Thành viên', name: 'Khóa thành viên', admin: 'S', general_manager: 'D', branch_manager: 'YC', cashier: 'Không', cskh: 'YC', accountant: 'Không' },
-  'P-06': { group: 'Tích điểm', name: 'Yêu cầu cộng điểm thủ công', admin: 'Không', general_manager: 'T', branch_manager: 'T', cashier: 'YC', cskh: 'YC', accountant: 'Không' },
+  'P-06': { group: 'Tích điểm', name: 'Yêu cầu cộng điểm thủ công', admin: 'Không', general_manager: 'T', branch_manager: 'T', cashier: 'T', cskh: 'YC', accountant: 'Không' },
   'P-07': { group: 'Tích điểm', name: 'Duyệt cộng điểm thủ công', admin: 'D', general_manager: 'D', branch_manager: 'D', cashier: 'Không', cskh: 'Không', accountant: 'X' },
   'P-08': { group: 'Tích điểm', name: 'Yêu cầu hoàn điểm', admin: 'T', general_manager: 'T', branch_manager: 'T', cashier: 'YC', cskh: 'YC', accountant: 'Không' },
   'P-09': { group: 'Tích điểm', name: 'Duyệt hoàn điểm', admin: 'D', general_manager: 'D', branch_manager: 'D', cashier: 'Không', cskh: 'Không', accountant: 'X' },
@@ -26,6 +26,10 @@ export const PERMISSION_MATRIX = {
   'P-20': { group: 'Hệ thống', name: 'Quản lý người dùng', admin: 'S', general_manager: 'D', branch_manager: 'Không', cashier: 'Không', cskh: 'Không', accountant: 'Không' },
   'P-21': { group: 'Hệ thống', name: 'Xem nhật ký', admin: 'X', general_manager: 'X', branch_manager: 'X', cashier: 'Không', cskh: 'Không', accountant: 'X' }
 };
+
+// Nhân viên: xem và đăng ký thẻ, xem quy tắc; cộng, trừ điểm và đổi quà phải chờ duyệt
+const EMPLOYEE_PERMS = { 'P-01': 'X', 'P-02': 'T', 'P-06': 'YC', 'P-10': 'YC', 'P-12': 'YC', 'P-14': 'X' };
+for (const code in PERMISSION_MATRIX) PERMISSION_MATRIX[code].employee = EMPLOYEE_PERMS[code] || 'Không';
 
 export function permLevel(role, code) {
   const nr = normalizeRole(role);
